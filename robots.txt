@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hakimovprod.github.io/sitemap.xml
