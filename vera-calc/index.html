@@ -1043,6 +1043,96 @@
       font-weight: 500;
     }
 
+    /* Совместная работа (Формат А) */
+    .collab-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+      font-size: 12.5px;
+    }
+
+    .collab-left, .collab-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .sync-dot.live { background: #10b981; }
+    .sync-dot.syncing { background: #f59e0b; }
+    .sync-dot.err { background: #ef4444; }
+
+    .room-input {
+      width: 88px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--fg);
+      font-size: 12px;
+      font-family: inherit;
+    }
+
+    .changelog-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 210px;
+      overflow-y: auto;
+      font-size: 11.5px;
+    }
+
+    .changelog-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      color: var(--fg);
+      line-height: 1.35;
+    }
+
+    .changelog-actor {
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .changelog-actor.partner {
+      color: #10b981;
+    }
+
+    .changelog-time {
+      color: var(--muted);
+      font-size: 10.5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     /* Адаптив */
     @media (max-width: 1040px) {
       .workspace {
@@ -1099,6 +1189,25 @@
           <button id="btn-theme-toggle" type="button" class="btn btn-ghost">☾ Тёмная</button>
           <button id="btn-reset-preset" type="button" class="btn btn-ghost">Сброс</button>
           <button id="btn-share-link" type="button" class="btn btn-accent">Поделиться</button>
+        </div>
+      </div>
+
+      <div class="collab-bar">
+        <div class="collab-left">
+          <span class="text-muted">Кто правит</span>
+          <div class="seg-group">
+            <button type="button" id="actor-danil" class="seg-btn active">Данил</button>
+            <button type="button" id="actor-partner" class="seg-btn">Даша</button>
+          </div>
+          <span class="sync-status">
+            <span id="sync-dot" class="sync-dot syncing"></span>
+            <span id="sync-label">Подключение…</span>
+          </span>
+        </div>
+        <div class="collab-right">
+          <label for="room-id-input" class="text-muted">Комната</label>
+          <input id="room-id-input" type="text" class="room-input" value="main" title="Название общей комнаты" />
+          <button type="button" id="btn-copy-room" class="btn btn-sm btn-subtle">Ссылка для Даши</button>
         </div>
       </div>
 
@@ -1383,6 +1492,16 @@
             </div>
             <div id="offer-preview" class="offer-preview hidden"></div>
           </div>
+
+          <!-- Блок 6: Лента правок -->
+          <details class="more-settings" open>
+            <summary>Лента правок <span id="changelog-count" class="card-sub"></span></summary>
+            <div class="more-settings-body">
+              <div id="changelog-list" class="changelog-list">
+                <span class="card-sub">Пока нет правок</span>
+              </div>
+            </div>
+          </details>
         </div>
       </aside>
     </div>
@@ -1728,6 +1847,9 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch {}
+      if (!isApplyingRemote && !isSharedSnapshotView) {
+        scheduleRemotePush();
+      }
     }
 
     function loadState() {
@@ -2337,22 +2459,306 @@
 
     document.getElementById('btn-close-shared').addEventListener('click', () => {
       document.getElementById('shared-banner').classList.add('hidden');
+      isSharedSnapshotView = false;
       try {
         history.replaceState(null, '', window.location.href.split('#')[0]);
       } catch {}
+      connectLiveSync();
+    });
+
+    // --- Совместная работа (Firebase Realtime Database REST + SSE) ---
+    const FIREBASE_RTDB_URL = 'https://vera-calc-default-rtdb.firebaseio.com';
+    const CLIENT_ID = Math.random().toString(36).slice(2, 10);
+    const ACTOR_KEY = 'vera_calc_actor_v1';
+    const PRESET_NAMES = {
+      client1: 'Клиент 1',
+      client2_op: 'Клиент 2 · С оператором',
+      client2_self: 'Клиент 2 · Сама',
+      pilot: 'Пилот'
+    };
+
+    let currentActor = localStorage.getItem(ACTOR_KEY) === 'Даша' ? 'Даша' : 'Данил';
+    let roomId = sanitizeRoomId(new URLSearchParams(window.location.search).get('room') || 'main');
+    let changelog = [];
+    let lastSyncedSnapshot = null;
+    let isApplyingRemote = false;
+    let isSharedSnapshotView = false;
+    let pushTimer = null;
+    let syncSource = null;
+
+    function sanitizeRoomId(raw) {
+      const cleaned = String(raw || 'main').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+      return cleaned || 'main';
+    }
+
+    function syncEndpoint() {
+      return `${FIREBASE_RTDB_URL}/rooms/${encodeURIComponent(roomId)}.json`;
+    }
+
+    function cloneSyncState(st) {
+      return {
+        activePreset: st.activePreset,
+        ultraSplit: st.ultraSplit,
+        tikhubUsd: st.tikhubUsd,
+        usdRate: st.usdRate,
+        otherCost: st.otherCost,
+        customClientPrice: st.customClientPrice,
+        partnerMode: st.partnerMode,
+        fixedPartnerPct: st.fixedPartnerPct,
+        guaranteeShootMin: st.guaranteeShootMin,
+        tasks: JSON.parse(JSON.stringify(st.tasks || []))
+      };
+    }
+
+    function setSyncStatus(mode, text) {
+      const dot = document.getElementById('sync-dot');
+      const label = document.getElementById('sync-label');
+      if (dot) dot.className = 'sync-dot ' + (mode || '');
+      if (label) label.textContent = text;
+    }
+
+    function updateActorUI() {
+      document.getElementById('actor-danil').classList.toggle('active', currentActor === 'Данил');
+      document.getElementById('actor-partner').classList.toggle('active', currentActor === 'Даша');
+    }
+
+    function renderChangelog() {
+      const listEl = document.getElementById('changelog-list');
+      const countEl = document.getElementById('changelog-count');
+      if (!listEl) return;
+      if (countEl) countEl.textContent = changelog.length ? `(${changelog.length})` : '';
+      if (!changelog.length) {
+        listEl.innerHTML = '<span class="card-sub">Пока нет правок</span>';
+        return;
+      }
+      listEl.innerHTML = changelog.slice(0, 20).map(item => {
+        const d = new Date(item.ts || Date.now());
+        const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+        const actorCls = item.actor === 'Даша' ? 'changelog-actor partner' : 'changelog-actor';
+        return `<div class="changelog-item">
+          <div><span class="${actorCls}">${escapeHtml(item.actor || 'Кто-то')}</span> · ${escapeHtml(item.text || '')}</div>
+          <span class="changelog-time num">${time}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function describeStateDiff(prev, next) {
+      if (!prev) return 'Открыл расчёт';
+      const changes = [];
+      if (prev.activePreset !== next.activePreset) {
+        changes.push('Пресет «' + (PRESET_NAMES[next.activePreset] || next.activePreset) + '»');
+      }
+      if (prev.customClientPrice !== next.customClientPrice) {
+        const oldP = prev.customClientPrice > 0 ? fmt(prev.customClientPrice) : 'авто';
+        const newP = next.customClientPrice > 0 ? fmt(next.customClientPrice) : 'авто';
+        changes.push(`Бюджет: ${oldP} → ${newP}`);
+      }
+      if (prev.partnerMode !== next.partnerMode) {
+        changes.push(next.partnerMode === 'fixed' ? 'Режим: Фикс %' : 'Режим: По задачам');
+      }
+      if (prev.fixedPartnerPct !== next.fixedPartnerPct) {
+        changes.push(`Фикс %: ${prev.fixedPartnerPct}% → ${next.fixedPartnerPct}%`);
+      }
+      if (prev.guaranteeShootMin !== next.guaranteeShootMin) {
+        changes.push(next.guaranteeShootMin ? 'Вкл. гарантия съёмки' : 'Выкл. гарантия съёмки');
+      }
+      if (prev.ultraSplit !== next.ultraSplit || prev.tikhubUsd !== next.tikhubUsd || prev.usdRate !== next.usdRate || prev.otherCost !== next.otherCost) {
+        changes.push('Обновлена себестоимость');
+      }
+
+      const prevById = Object.fromEntries((prev.tasks || []).map(t => [t.id, t]));
+      const nextById = Object.fromEntries((next.tasks || []).map(t => [t.id, t]));
+      const taskChanges = [];
+      for (const nt of next.tasks || []) {
+        const pt = prevById[nt.id];
+        if (!pt) {
+          taskChanges.push(`+ ${nt.name}`);
+          continue;
+        }
+        if (pt.active !== nt.active) {
+          taskChanges.push(`${nt.active ? 'Вкл' : 'Выкл'}: ${nt.name}`);
+        } else if (pt.owner !== nt.owner) {
+          taskChanges.push(`${nt.name}: ${OWNER_LABELS[pt.owner] || pt.owner} → ${OWNER_LABELS[nt.owner] || nt.owner}`);
+        } else if (pt.qty !== nt.qty) {
+          taskChanges.push(`${nt.name}: ${pt.qty} → ${nt.qty}`);
+        } else if (pt.rate !== nt.rate) {
+          taskChanges.push(`${nt.name}: ${fmt(pt.rate)} → ${fmt(nt.rate)}`);
+        }
+      }
+      for (const pt of prev.tasks || []) {
+        if (!nextById[pt.id]) taskChanges.push(`− ${pt.name}`);
+      }
+
+      if (taskChanges.length > 2) {
+        changes.push(`Обновлены задачи (${taskChanges.length})`);
+      } else if (taskChanges.length > 0) {
+        changes.push(...taskChanges);
+      }
+
+      return changes.length ? changes.slice(0, 2).join('; ') : 'Обновление расчёта';
+    }
+
+    function applyRemotePayload(data) {
+      if (!data || !data.state || !Array.isArray(data.state.tasks)) return;
+      isApplyingRemote = true;
+      try {
+        Object.assign(state, data.state);
+        const tplById = Object.fromEntries(TASKS_TEMPLATE.map(t => [t.id, t]));
+        state.tasks = state.tasks.map(t => {
+          const tpl = !t.custom ? tplById[t.id] : null;
+          return tpl ? { ...t, group: tpl.group, name: tpl.name } : t;
+        });
+        changelog = Array.isArray(data.log) ? data.log : [];
+        lastSyncedSnapshot = cloneSyncState(state);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        renderTasks();
+        updateUI();
+        renderChangelog();
+      } finally {
+        isApplyingRemote = false;
+      }
+    }
+
+    async function pushRemoteNow(customText) {
+      if (isSharedSnapshotView) return;
+      const nextSnap = cloneSyncState(state);
+      const summary = customText || describeStateDiff(lastSyncedSnapshot, nextSnap);
+      lastSyncedSnapshot = nextSnap;
+      const nextLog = [
+        { actor: currentActor, text: summary, ts: Date.now() },
+        ...changelog
+      ].slice(0, 25);
+      changelog = nextLog;
+      renderChangelog();
+      setSyncStatus('syncing', 'Сохранение…');
+      try {
+        const res = await fetch(syncEndpoint(), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            state: nextSnap,
+            updatedBy: currentActor,
+            updatedByClientId: CLIENT_ID,
+            updatedAt: Date.now(),
+            log: nextLog
+          })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        setSyncStatus('live', 'Live · синхронизировано');
+      } catch {
+        setSyncStatus('err', 'Ошибка сети');
+      }
+    }
+
+    function scheduleRemotePush() {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => { pushRemoteNow(); }, 350);
+    }
+
+    async function connectLiveSync() {
+      if (syncSource) {
+        syncSource.close();
+        syncSource = null;
+      }
+      if (isSharedSnapshotView) {
+        setSyncStatus('', 'Снимок по ссылке');
+        return;
+      }
+      setSyncStatus('syncing', 'Подключение…');
+      try {
+        const res = await fetch(syncEndpoint());
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const initial = await res.json();
+        if (initial && initial.state) {
+          applyRemotePayload(initial);
+          const who = initial.updatedBy ? ` (${initial.updatedBy})` : '';
+          setSyncStatus('live', 'Live' + who);
+        } else {
+          await pushRemoteNow('Создал комнату');
+        }
+      } catch {
+        setSyncStatus('err', 'Нет связи с базой');
+      }
+
+      try {
+        syncSource = new EventSource(syncEndpoint());
+        syncSource.addEventListener('put', (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (!msg || msg.path !== '/' || !msg.data) return;
+            if (msg.data.updatedByClientId === CLIENT_ID) {
+              setSyncStatus('live', 'Live · синхронизировано');
+              return;
+            }
+            applyRemotePayload(msg.data);
+            const t = new Date(msg.data.updatedAt || Date.now()).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            setSyncStatus('live', `Обновлено: ${msg.data.updatedBy || 'партнёр'} · ${t}`);
+          } catch {}
+        });
+        syncSource.onerror = () => {
+          setSyncStatus('syncing', 'Переподключение…');
+        };
+      } catch {
+        setSyncStatus('err', 'SSE недоступен');
+      }
+    }
+
+    document.getElementById('actor-danil').addEventListener('click', () => {
+      currentActor = 'Данил';
+      localStorage.setItem(ACTOR_KEY, currentActor);
+      updateActorUI();
+    });
+
+    document.getElementById('actor-partner').addEventListener('click', () => {
+      currentActor = 'Даша';
+      localStorage.setItem(ACTOR_KEY, currentActor);
+      updateActorUI();
+    });
+
+    document.getElementById('room-id-input').addEventListener('change', (e) => {
+      roomId = sanitizeRoomId(e.target.value);
+      e.target.value = roomId;
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set('room', roomId);
+        history.replaceState(null, '', u.toString());
+      } catch {}
+      connectLiveSync();
+    });
+
+    document.getElementById('btn-copy-room').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-copy-room');
+      const base = window.location.protocol === 'file:'
+        ? PUBLIC_SHARE_BASE
+        : window.location.href.split('#')[0].split('?')[0];
+      const url = `${base}?room=${encodeURIComponent(roomId)}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        btn.textContent = 'Ссылка скопирована ✓';
+        setTimeout(() => { btn.textContent = 'Ссылка для Даши'; }, 1800);
+      } catch {
+        prompt('Скопируй ссылку для Даши:', url);
+      }
     });
 
     initTheme();
     initSlots();
+    updateActorUI();
+    document.getElementById('room-id-input').value = roomId;
+
     const sharedState = decodeShareState(window.location.hash);
     if (sharedState) {
+      isSharedSnapshotView = true;
       Object.assign(state, sharedState);
       document.getElementById('shared-banner').classList.remove('hidden');
     } else if (!loadState()) {
       applyPreset('client1');
     }
+    lastSyncedSnapshot = cloneSyncState(state);
     renderTasks();
     updateUI();
+    renderChangelog();
+    connectLiveSync();
   </script>
 </body>
 </html>
