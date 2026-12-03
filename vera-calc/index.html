@@ -1120,26 +1120,31 @@
       font-weight: 500;
     }
 
-    /* Совместная работа (Формат А) */
-    .collab-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding: 8px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      box-shadow: var(--shadow-sm);
-      font-size: 12.5px;
+    /* Совместная работа (поповер в шапке) */
+    .sync-pill-wrap {
+      position: relative;
     }
 
-    .collab-left, .collab-right {
-      display: flex;
+    .sync-pill {
+      display: inline-flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
+    }
+
+    .collab-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 290px;
+      z-index: 60;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
     .sync-status {
@@ -1163,14 +1168,110 @@
     .sync-dot.err { background: #ef4444; }
 
     .room-input {
-      width: 88px;
-      padding: 4px 8px;
+      width: 100%;
+      padding: 6px 10px;
       border-radius: 8px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       background: var(--input-bg);
       color: var(--fg);
-      font-size: 12px;
+      font-size: 12.5px;
       font-family: inherit;
+    }
+
+    /* Встроенная модалка */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 12, 0.48);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+      backdrop-filter: blur(2px);
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    .modal-msg {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn-danger {
+      background: var(--error);
+      border-color: var(--error);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .btn-danger:hover {
+      opacity: 0.9;
+      border-color: var(--error);
+    }
+
+    /* Сводка и КП */
+    .summary-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .summary-client-cell {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .summary-client-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .price-diff-note {
+      font-size: 12px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+    }
+
+    .price-diff-note.warn { color: var(--warning); }
+    .price-diff-note.ok { color: var(--success); }
+
+    .offer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
     }
 
     .changelog-list {
@@ -1310,7 +1411,9 @@
       .app-shell { padding: 14px 14px 40px; gap: 16px; }
       .presets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .volume-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .summary-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .cost-grid { grid-template-columns: 1fr; }
+      .collab-popover { position: fixed; left: 14px; right: 14px; top: 68px; width: auto; }
       .task-row {
         display: flex;
         flex-wrap: wrap;
@@ -1349,28 +1452,29 @@
           </div>
         </div>
         <div class="topbar-actions">
-          <button id="btn-theme-toggle" type="button" class="btn btn-ghost">☾ Тёмная</button>
-          <button id="btn-reset-preset" type="button" class="btn btn-ghost">Сброс</button>
-          <button id="btn-share-link" type="button" class="btn btn-accent">Поделиться</button>
-        </div>
-      </div>
-
-      <div class="collab-bar">
-        <div class="collab-left">
-          <span class="text-muted">Кто правит</span>
-          <div class="seg-group">
+          <div class="seg-group" role="group" aria-label="Кто правит">
             <button type="button" id="actor-danil" class="seg-btn active">Данил</button>
             <button type="button" id="actor-partner" class="seg-btn">Даша</button>
           </div>
-          <span class="sync-status">
-            <span id="sync-dot" class="sync-dot syncing"></span>
-            <span id="sync-label">Подключение…</span>
-          </span>
-        </div>
-        <div class="collab-right">
-          <label for="room-id-input" class="text-muted">Комната</label>
-          <input id="room-id-input" type="text" class="room-input" value="main" title="Название общей комнаты" />
-          <button type="button" id="btn-copy-room" class="btn btn-sm btn-subtle">Ссылка для Даши</button>
+          <div class="sync-pill-wrap">
+            <button type="button" id="btn-collab-popover" class="btn btn-sm btn-subtle sync-pill">
+              <span id="sync-dot" class="sync-dot syncing"></span>
+              <span id="sync-label">Подключение…</span>
+              <span id="sync-room-badge" class="card-sub"></span>
+              <span>▾</span>
+            </button>
+            <div id="collab-popover" class="collab-popover hidden">
+              <label class="field-label">
+                Комната
+                <input id="room-id-input" type="text" class="room-input" value="main" title="Название общей комнаты" />
+              </label>
+              <button type="button" id="btn-copy-room" class="btn btn-sm btn-accent">Ссылка для Даши (live)</button>
+              <button type="button" id="btn-share-link" class="btn btn-sm btn-subtle">Снимок расчёта (хеш)</button>
+              <span class="card-sub">Для клиента используйте «Скопировать КП» — не отправляйте ссылку на калькулятор.</span>
+            </div>
+          </div>
+          <button id="btn-theme-toggle" type="button" class="btn btn-sm btn-ghost">☾</button>
+          <button id="btn-reset-preset" type="button" class="btn btn-sm btn-ghost">Сброс</button>
         </div>
       </div>
 
@@ -1408,7 +1512,7 @@
             <span id="tab-costs-pill" class="tab-pill num">0 ₽</span>
           </button>
           <button type="button" class="tab-btn" data-tab="summary">
-            <span>Сводка (2 клиента)</span>
+            <span>Сводка</span>
             <span id="tab-summary-pill" class="tab-pill num">0 ₽</span>
           </button>
         </div>
@@ -1450,7 +1554,7 @@
             </div>
             <div class="volume-footer">
               <span>Всего Reels: <strong id="vol-total-reels" class="num" style="color:var(--fg);">0</strong> шт.</span>
-              <span>Примерно клиенту: <strong id="vol-quote-price" class="num" style="color:var(--accent);">0 ₽</strong> (по задачам)</span>
+              <span>Средняя за 1 Reels: <strong id="vol-avg-reel" class="num" style="color:var(--accent);">—</strong></span>
             </div>
           </div>
 
@@ -1563,6 +1667,7 @@
                 <span class="card-sub">₽ в месяц</span>
               </div>
             </div>
+          </div>
         </section>
 
         <!-- Вкладка 3: Сводка за месяц -->
@@ -1570,24 +1675,23 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2 class="card-title">Сводка: если закрываем обеих в месяц</h2>
-                <div class="card-sub">Подписка Ultra 5x в ИТОГО считается 1 раз (10 000 ₽ целиком на студию)</div>
-              </div>
-              <div style="display:flex; gap:6px;">
-                <button id="save-slot-1-top" type="button" class="btn btn-sm btn-subtle">Сохранить в Клиент 1</button>
-                <button id="save-slot-2-top" type="button" class="btn btn-sm btn-subtle">Сохранить в Клиент 2</button>
+                <h2 class="card-title">Сводка за месяц по клиентам</h2>
+                <div class="card-sub">Отметьте клиентов в работе — подписка Ultra 5x считается 1 раз на студию (10 000 ₽)</div>
               </div>
             </div>
+
+            <div id="summary-kpis" class="summary-kpi-grid"></div>
 
             <div class="summary-table-wrap">
               <table class="summary-table">
                 <thead>
                   <tr>
-                    <th>Слот</th>
-                    <th class="text-right">Чек клиенту</th>
-                    <th class="text-right">Себестоимость</th>
+                    <th>Клиент</th>
+                    <th class="text-right">Чек</th>
+                    <th class="text-right">Расходы</th>
                     <th class="text-right">Даша</th>
                     <th class="text-right">Данил</th>
+                    <th class="text-right">Часы</th>
                     <th class="text-right">Действие</th>
                   </tr>
                 </thead>
@@ -1618,8 +1722,8 @@
               <span id="kpi-client-price" class="hero-price num">0 ₽</span>
             </div>
             <div class="quote-hint-row">
-              <span>Ориентир: <strong id="kpi-quote-price" class="num" style="color:var(--fg);">0 ₽</strong></span>
-              <button id="btn-apply-quote" type="button" class="btn btn-sm btn-subtle">Поставить</button>
+              <span>По задачам: <strong id="kpi-quote-price" class="num" style="color:var(--fg);">0 ₽</strong></span>
+              <button id="btn-apply-quote" type="button" class="btn btn-sm btn-subtle">Округлить</button>
             </div>
           </div>
 
@@ -1628,6 +1732,7 @@
             <button id="btn-fit-budget" type="button" class="btn btn-sm btn-accent">Применить</button>
           </div>
           <div id="fit-msg" class="hidden" style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--muted);"></div>
+          <div id="price-diff-msg" class="price-diff-note hidden" style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px;"></div>
 
           <!-- Блок 2: Заработок -->
           <div style="display:flex; flex-direction:column; gap:10px; padding-top:12px; border-top:1px solid var(--border);">
@@ -1646,11 +1751,13 @@
                 <span class="card-sub">Данил</span>
                 <span id="kpi-danil-money" class="mini-kpi-val num">0 ₽</span>
                 <span id="kpi-danil-meta" class="card-sub num">0%</span>
+                <span id="kpi-danil-hourly" class="card-sub num">0 ₽/ч</span>
               </div>
               <div class="mini-kpi">
                 <span class="card-sub">Даша</span>
                 <span id="kpi-partner-money" class="mini-kpi-val num">0 ₽</span>
                 <span id="kpi-partner-meta" class="card-sub num">0%</span>
+                <span id="kpi-partner-hourly" class="card-sub num">0 ₽/ч</span>
               </div>
             </div>
 
@@ -1689,7 +1796,7 @@
 
               <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer; user-select:none;">
                 <input id="guarantee-shoot" type="checkbox" checked style="accent-color:var(--accent); width:16px; height:16px; cursor:pointer;" />
-                <span>Гарантия съёмки (6 500 ₽ × выезды)</span>
+                <span id="guarantee-shoot-label">Гарантия съёмки (6 500 ₽ × выезды)</span>
               </label>
 
               <button type="button" id="btn-all-danil" class="btn btn-sm btn-subtle" style="width:100%;">Всё на Даниле</button>
@@ -1699,14 +1806,23 @@
           <!-- Блок 5: Действие -->
           <div class="actions-stack">
             <div style="display:flex; gap:6px;">
-              <button id="btn-copy-offer" type="button" class="btn btn-accent" style="flex:1;">Скопировать смету</button>
-              <button id="btn-toggle-preview" type="button" class="btn btn-subtle">Текст</button>
+              <button id="btn-copy-offer" type="button" class="btn btn-accent" style="flex:1;">Скопировать КП</button>
+              <button id="btn-toggle-preview" type="button" class="btn btn-subtle">Превью</button>
             </div>
-            <div id="offer-preview" class="offer-preview hidden"></div>
+            <div id="offer-preview-wrap" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+              <div class="offer-head">
+                <span class="card-sub">Формат текста</span>
+                <div class="seg-group" role="group" aria-label="Формат КП">
+                  <button type="button" id="offer-mode-client" class="seg-btn active">КП клиенту</button>
+                  <button type="button" id="offer-mode-detailed" class="seg-btn">По строкам</button>
+                </div>
+              </div>
+              <div id="offer-preview" class="offer-preview"></div>
+            </div>
           </div>
 
           <!-- Блок 6: Лента правок -->
-          <details class="more-settings" open>
+          <details class="more-settings">
             <summary>Лента правок <span id="changelog-count" class="card-sub"></span></summary>
             <div class="more-settings-body">
               <div id="changelog-list" class="changelog-list">
@@ -1716,6 +1832,18 @@
           </details>
         </div>
       </aside>
+    </div>
+
+    <div id="app-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-box">
+        <div id="modal-title" class="modal-title"></div>
+        <div id="modal-msg" class="modal-msg hidden"></div>
+        <input id="modal-input" type="text" class="input-box hidden" />
+        <div class="modal-actions">
+          <button id="modal-cancel" type="button" class="btn btn-sm btn-ghost">Отмена</button>
+          <button id="modal-confirm" type="button" class="btn btn-sm btn-accent">Подтвердить</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1762,6 +1890,7 @@
     ];
 
     const STORAGE_KEY = 'reels_calc_v3';
+    const ACTIVE_CLIENT_KEY = 'vera_calc_active_client_v1';
     const RATE_SCHEMA_VERSION = 2;
     const OLD_RATES_V1 = {
       market: 1500, brief: 800, brief_decode: 200, trends: 1800,
@@ -1787,10 +1916,13 @@
       fixedPartnerPct: 30,
       guaranteeShootMin: true,
       tasks: JSON.parse(JSON.stringify(TASKS_TEMPLATE)),
-      slots: { slot1: null, slot2: null },
       activeClientId: 'client1',
       clients: []
     };
+
+    function defaultInSummary(client) {
+      return client?.id !== 'pilot' && client?.data?.activePreset !== 'pilot';
+    }
 
     const CLIENT_FIELDS = [
       'activePreset', 'monthMode', 'ultraSplit', 'tikhubUsd', 'usdRate', 'otherCost',
@@ -1831,23 +1963,32 @@
 
     function ensureClientsInitialized() {
       if (Array.isArray(state.clients) && state.clients.length > 0) {
+        for (const c of state.clients) {
+          if (c && typeof c.inSummary !== 'boolean') {
+            c.inSummary = defaultInSummary(c);
+          }
+        }
         if (!state.clients.some(c => c.id === state.activeClientId)) {
-          state.activeClientId = state.clients[0].id;
+          let savedId = null;
+          try { savedId = localStorage.getItem(ACTIVE_CLIENT_KEY); } catch {}
+          state.activeClientId = state.clients.some(c => c.id === savedId) ? savedId : state.clients[0].id;
         }
         return;
       }
       const defs = [
-        { id: 'client1', name: 'Клиент 1 · Reels + ТГ' },
-        { id: 'client2_op', name: 'Клиент 2 · С оператором' },
-        { id: 'client2_self', name: 'Клиент 2 · Сама' },
-        { id: 'pilot', name: 'Пилот · 2 недели' }
+        { id: 'client1', name: 'Клиент 1 · Reels + ТГ', inSummary: true },
+        { id: 'client2_op', name: 'Клиент 2 · С оператором', inSummary: true },
+        { id: 'client2_self', name: 'Клиент 2 · Сама', inSummary: false },
+        { id: 'pilot', name: 'Пилот · 2 недели', inSummary: false }
       ];
       state.clients = defs.map(d => {
         const tmp = extractClientData(state);
         applyPreset(d.id, tmp);
-        return { id: d.id, name: d.name, data: extractClientData(tmp) };
+        return { id: d.id, name: d.name, inSummary: d.inSummary, data: extractClientData(tmp) };
       });
-      state.activeClientId = state.activePreset || 'client1';
+      let savedId = null;
+      try { savedId = localStorage.getItem(ACTIVE_CLIENT_KEY); } catch {}
+      state.activeClientId = state.clients.some(c => c.id === savedId) ? savedId : (state.activePreset || 'client1');
     }
 
     function syncActiveClientData() {
@@ -1896,10 +2037,6 @@
           }
         }
       }
-      if (st.slots) {
-        if (st.slots.slot1 && migrateTaskArrayRatesV2(st.slots.slot1.tasks)) changed = true;
-        if (st.slots.slot2 && migrateTaskArrayRatesV2(st.slots.slot2.tasks)) changed = true;
-      }
       st.rateSchemaVersion = RATE_SCHEMA_VERSION;
       return changed;
     }
@@ -1909,7 +2046,8 @@
       filterMode: 'active',
       searchQuery: '',
       collapsedGroups: {},
-      showPreview: false
+      showPreview: false,
+      offerMode: 'client'
     };
 
     const OWNER_LABELS = { danil: 'Данил', partner: 'Даша', split: '50/50' };
@@ -2038,18 +2176,24 @@
       const partnerSharePct = teamProfit > 0 ? Math.round((partnerMoney / teamProfit) * 100) : 0;
       const danilMoney = teamProfit > 0 ? (teamProfit - partnerMoney) : teamProfit;
       const danilHourly = danilHours > 0 ? Math.round(danilMoney / danilHours) : 0;
+      const partnerHourly = partnerHours > 0 ? Math.round(partnerMoney / partnerHours) : 0;
+      const marginPct = clientPrice > 0 ? Math.round((teamProfitExact / clientPrice) * 100) : 0;
+      const shootOpTask = (st.tasks || []).find(x => x && x.id === 'shoot_op');
+      const shootOpRate = shootOpTask ? (Number(shootOpTask.rate) || 6500) : 6500;
 
       return {
         activeCount,
         retailPrice,
         clientPrice,
         shootFloor,
+        shootOpRate,
         ultraCost,
         tikhubCost,
         otherCost,
         totalCost,
         teamProfitExact,
         teamProfit,
+        marginPct,
         basePartnerMoney,
         autoSharePct: Math.round(autoShare * 100),
         partnerSharePct,
@@ -2057,7 +2201,8 @@
         danilMoney,
         danilHours: Number(danilHours.toFixed(1)),
         partnerHours: Number(partnerHours.toFixed(1)),
-        danilHourly
+        danilHourly,
+        partnerHourly
       };
     }
 
@@ -2094,16 +2239,123 @@
       renderPresetsBar();
     }
 
-    function buildOfferText() {
+    function pluralRu(n, one, few, many) {
+      const mod100 = Math.abs(Math.round(n)) % 100;
+      const mod10 = mod100 % 10;
+      if (mod100 > 10 && mod100 < 20) return many;
+      if (mod10 === 1) return one;
+      if (mod10 >= 2 && mod10 <= 4) return few;
+      return many;
+    }
+
+    function buildOfferText(mode = uiState.offerMode) {
       const r = calculate(state);
-      const lines = ['Что входит в пакет', ''];
-      for (const t of state.tasks) {
-        if (!t.active) continue;
-        const qtyStr = t.isQty ? ` (${t.qty} ${t.unit})` : '';
-        lines.push(`• ${t.name.replace(/\s*\(.*?\)/g, '')}${qtyStr}`);
+      if (mode === 'detailed') {
+        const lines = ['Состав пакета:', ''];
+        for (const t of state.tasks) {
+          if (!t.active) continue;
+          const cleanName = t.name.replace(/\s*\(.*?\)/g, '');
+          const q = Number(t.qty) || 0;
+          const unitStr = t.unit === 'ролик' ? pluralRu(q, 'ролик', 'ролика', 'роликов')
+            : t.unit === 'съёмка' ? pluralRu(q, 'съёмка', 'съёмки', 'съёмок')
+            : t.unit === 'тест' ? pluralRu(q, 'тест', 'теста', 'тестов')
+            : t.unit;
+          const qtyStr = t.isQty ? ` — ${q} ${unitStr}` : '';
+          lines.push(`• ${cleanName}${qtyStr}`);
+        }
+        lines.push('');
+        lines.push(`Итого: ${fmt(r.clientPrice)}${state.activePreset === 'pilot' ? '' : ' / мес'}`);
+        return lines.join('\n');
       }
+
+      const byId = Object.fromEntries(state.tasks.map(t => [t.id, t]));
+      const isOn = (id) => Boolean(byId[id] && byId[id].active);
+      const qtyOf = (id) => isOn(id) ? Math.max(0, Number(byId[id].qty) || 0) : 0;
+
+      const lines = [`Что входит в пакет${state.monthMode === 'm2' ? ' (ежемесячное ведение)' : ''}:`, ''];
+
+      // 1. Reels под ключ
+      const baseQ = qtyOf('edit_base');
+      const d3Q = qtyOf('edit_3d');
+      const totalReels = baseQ + d3Q || qtyOf('scripts') || qtyOf('ideas_reels');
+      if (totalReels > 0) {
+        let head = '';
+        if (baseQ > 0 && d3Q > 0) {
+          head = `${totalReels} Reels под ключ (${baseQ} базовых + ${d3Q} с 3D/моушн)`;
+        } else if (d3Q > 0) {
+          head = `${d3Q} Reels с 3D/моушн-монтажом`;
+        } else {
+          head = `${totalReels} Reels под ключ`;
+        }
+        const stages = [];
+        if (isOn('ideas_reels') || isOn('adapt_reels')) stages.push('подбор тем');
+        if (isOn('scripts')) stages.push('сценарии');
+        if (baseQ > 0 || d3Q > 0) stages.push('монтаж');
+        if (isOn('veo') || isOn('banana')) stages.push('ИИ-графика');
+        if (isOn('edits')) stages.push('правки');
+        if (isOn('posting')) stages.push('публикация');
+        lines.push(`• ${head}${stages.length ? ': ' + stages.join(', ') : ''}`);
+      }
+
+      // 2. Съёмка
+      const shootQ = qtyOf('shoot_op');
+      if (shootQ > 0) {
+        const coord = isOn('shoot_coord') ? ', организация съёмки' : '';
+        lines.push(`• ${shootQ} ${pluralRu(shootQ, 'съёмочный день', 'съёмочных дня', 'съёмочных дней')} с оператором${coord}`);
+      } else if (isOn('shoot_tz')) {
+        lines.push('• ТЗ и референсы для самостоятельной съёмки');
+      }
+
+      // 3. Стратегия и аналитика
+      const startParts = [];
+      if (isOn('market')) startParts.push('анализ ниши и конкурентов');
+      if (isOn('brief')) startParts.push('бриф');
+      if (isOn('trends')) startParts.push('подбор трендов');
+      if (isOn('market') || isOn('brief')) {
+        lines.push(`• Стратегия запуска: ${startParts.join(', ')}`);
+      } else if (isOn('trends')) {
+        lines.push('• Трендвочинг и разбор залётов в нише');
+      }
+
+      const hasAnalytics = isOn('analytics');
+      const hasAb = isOn('ab_hook');
+      if (hasAnalytics && hasAb) {
+        lines.push('• Ежемесячная аналитика, разбор результатов и тестирование новых хуков');
+      } else if (hasAnalytics) {
+        lines.push('• Ежемесячная аналитика и разбор результатов');
+      } else if (hasAb) {
+        const abQ = qtyOf('ab_hook') || 1;
+        lines.push(`• Тестирование новых хуков и корректировка подачи (${abQ} ${pluralRu(abQ, 'тест', 'теста', 'тестов')})`);
+      }
+
+      // 4. Telegram и карусели
+      const postsQ = qtyOf('posts_tg');
+      const carouselsQ = qtyOf('carousels');
+      if (postsQ > 0 && carouselsQ > 0) {
+        lines.push(`• Telegram-контент: ${postsQ} ${pluralRu(postsQ, 'пост', 'поста', 'постов')} и ${carouselsQ} ${pluralRu(carouselsQ, 'карусель', 'карусели', 'каруселей')}`);
+      } else if (postsQ > 0) {
+        lines.push(`• Ведение Telegram: ${postsQ} ${pluralRu(postsQ, 'пост', 'поста', 'постов')}`);
+      } else if (carouselsQ > 0) {
+        lines.push(`• ${carouselsQ} ${pluralRu(carouselsQ, 'карусель', 'карусели', 'каруселей')} (смыслы и дизайн)`);
+      }
+
+      // 5. Допы
+      if (isOn('pack_profile')) lines.push('• Упаковка профиля и аудит воронки');
+      if (isOn('feed_covers')) lines.push('• Оформление визуала ленты и обложек');
+      if (isOn('crosspost')) lines.push('• Кросспостинг роликов в VK Клипы и YouTube Shorts');
+      if (isOn('autofunnel')) lines.push('• Настройка автоворонки в Direct');
+      if (isOn('lead_lecture')) lines.push('• Запись и упаковка лекции под лид-магнит');
+      if (isOn('calls')) lines.push('• Еженедельные созвоны и трекинг показателей');
+
+      // 6. Кастомные задачи
+      for (const t of state.tasks) {
+        if (!t.custom || !t.active) continue;
+        const q = Number(t.qty) || 1;
+        lines.push(`• ${t.name}${t.isQty && q > 1 ? ` (${q} шт.)` : ''}`);
+      }
+
       lines.push('');
-      lines.push(`Стоимость пакета составляет ${fmt(r.clientPrice)}`);
+      lines.push(`Стоимость: ${fmt(r.clientPrice)}${state.activePreset === 'pilot' ? '' : ' / мес'}`);
       return lines.join('\n');
     }
 
@@ -2198,12 +2450,16 @@
       }
     }
 
-    function saveState() {
+    function saveState(opts = {}) {
+      const { skipPush = false } = opts;
       syncActiveClientData();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (state.activeClientId) {
+          localStorage.setItem(ACTIVE_CLIENT_KEY, state.activeClientId);
+        }
       } catch {}
-      if (!isApplyingRemote && !isSharedSnapshotView) {
+      if (!isApplyingRemote && !isSharedSnapshotView && !skipPush) {
         scheduleRemotePush();
       }
     }
@@ -2227,6 +2483,7 @@
         }
         if (Array.isArray(state.clients)) {
           for (const c of state.clients) {
+            if (c && typeof c.inSummary !== 'boolean') c.inSummary = defaultInSummary(c);
             if (c && c.data && c.data.monthMode !== 'm1' && c.data.monthMode !== 'm2') {
               c.data.monthMode = inferMonthMode(c.data.tasks);
             }
@@ -2236,15 +2493,6 @@
       } catch {
         return false;
       }
-    }
-
-    function initSlots() {
-      const s1 = JSON.parse(JSON.stringify(state));
-      applyPreset('client1', s1);
-      const s2 = JSON.parse(JSON.stringify(state));
-      applyPreset('client2_op', s2);
-      state.slots.slot1 = s1;
-      state.slots.slot2 = s2;
     }
 
     function escapeHtml(str) {
@@ -2368,51 +2616,94 @@
     }
 
     function renderSummary() {
+      ensureClientsInitialized();
       const tbody = document.getElementById('summary-tbody');
-      const s1 = state.slots.slot1;
-      const s2 = state.slots.slot2;
+      const kpisEl = document.getElementById('summary-kpis');
+      if (!tbody) return;
 
-      const r1 = calculate(s1);
-      const r2 = calculate(s2);
+      const rows = state.clients.map(c => {
+        const isActive = c.id === state.activeClientId;
+        const data = isActive ? state : (c.data || state);
+        const r = calculate(data);
+        const reels = getClientReelsCount(data);
+        const included = c.inSummary !== false;
+        const mLabel = data.monthMode === 'm2' ? 'Мес 2+' : 'Мес 1';
+        return { c, data, r, reels, included, mLabel };
+      });
 
-      const bothUseUltra = (s1.ultraSplit > 0 ? 1 : 0) + (s2.ultraSplit > 0 ? 1 : 0);
-      const ultraIncludedInSlots = r1.ultraCost + r2.ultraCost;
-      const realUltraStudio = bothUseUltra > 0 ? 10000 : 0;
-      const ultraDelta = realUltraStudio - ultraIncludedInSlots;
+      const selected = rows.filter(x => x.included);
+      const anyUltra = selected.some(x => (Number(x.data.ultraSplit) || 0) > 0);
+      const realUltraStudio = anyUltra ? 10000 : 0;
 
-      const totClient = r1.clientPrice + r2.clientPrice;
-      const totCost = r1.totalCost + r2.totalCost + ultraDelta;
+      const totClient = selected.reduce((acc, x) => acc + x.r.clientPrice, 0);
+      const totDirectCost = selected.reduce((acc, x) => acc + x.r.tikhubCost + x.r.otherCost, 0);
+      const totCost = totDirectCost + realUltraStudio;
       const totProfitExact = totClient - totCost;
       const totProfit = totProfitExact > 0 ? round500(totProfitExact) : Math.round(totProfitExact);
-      const avgShare = totProfitExact > 0 ? ((r1.partnerMoney + r2.partnerMoney) / Math.max(1, r1.teamProfit + r2.teamProfit)) : 0.3;
-      const totPartner = totProfit > 0 ? Math.min(totProfit, round500(totProfitExact * avgShare)) : 0;
+
+      const totPartnerRaw = selected.reduce((acc, x) => acc + x.r.partnerMoney, 0);
+      const totPartner = totProfit > 0 ? Math.min(totProfit, totPartnerRaw) : 0;
       const totDanil = totProfit > 0 ? (totProfit - totPartner) : totProfit;
+
+      const totDanilHours = Number(selected.reduce((acc, x) => acc + x.r.danilHours, 0).toFixed(1));
+      const totPartnerHours = Number(selected.reduce((acc, x) => acc + x.r.partnerHours, 0).toFixed(1));
+      const totDanilHourly = totDanilHours > 0 ? Math.round(totDanil / totDanilHours) : 0;
+      const totPartnerHourly = totPartnerHours > 0 ? Math.round(totPartner / totPartnerHours) : 0;
+      const totMarginPct = totClient > 0 ? Math.round((totProfitExact / totClient) * 100) : 0;
 
       document.getElementById('tab-summary-pill').textContent = fmt(totClient);
 
-      tbody.innerHTML = `
-        <tr>
-          <td><strong>Клиент 1 (Reels + ТГ)</strong></td>
-          <td class="text-right num">${fmt(r1.clientPrice)}</td>
-          <td class="text-right num text-muted">${fmt(r1.totalCost)}</td>
-          <td class="text-right num">${fmt(r1.partnerMoney)} (${r1.partnerSharePct}%)</td>
-          <td class="text-right num"><strong>${fmt(r1.danilMoney)}</strong></td>
-          <td class="text-right"><button type="button" data-load-slot="slot1" class="btn btn-sm btn-subtle load-slot-btn">Открыть</button></td>
+      if (kpisEl) {
+        kpisEl.innerHTML = `
+          <div class="mini-kpi">
+            <span class="card-sub">Выручка</span>
+            <span class="mini-kpi-val num">${fmt(totClient)}</span>
+            <span class="card-sub num">${selected.length} из ${rows.length} кл.</span>
+          </div>
+          <div class="mini-kpi">
+            <span class="card-sub">Чистыми команде</span>
+            <span class="mini-kpi-val num">${fmt(totProfit)}</span>
+            <span class="card-sub num">Маржа ${totMarginPct}% · расх. ${fmt(totCost)}</span>
+          </div>
+          <div class="mini-kpi">
+            <span class="card-sub">Данил</span>
+            <span class="mini-kpi-val accent num">${fmt(totDanil)}</span>
+            <span class="card-sub num">${totDanilHours} ч · ${fmt(totDanilHourly)}/ч</span>
+          </div>
+          <div class="mini-kpi">
+            <span class="card-sub">Даша</span>
+            <span class="mini-kpi-val num">${fmt(totPartner)}</span>
+            <span class="card-sub num">${totPartnerHours} ч · ${fmt(totPartnerHourly)}/ч</span>
+          </div>
+        `;
+      }
+
+      tbody.innerHTML = rows.map(x => `
+        <tr style="${x.included ? '' : 'opacity:0.5;'}">
+          <td>
+            <label class="summary-client-cell" style="cursor:pointer;">
+              <input type="checkbox" class="summary-include-toggle" data-client-id="${escapeHtml(x.c.id)}" ${x.included ? 'checked' : ''} style="accent-color:var(--accent); margin-top:3px; cursor:pointer;" />
+              <span>
+                <strong>${escapeHtml(x.c.name || 'Без названия')}</strong>
+                <span class="summary-client-sub num">${x.reels > 0 ? `${x.reels} рол. · ` : ''}${x.mLabel}</span>
+              </span>
+            </label>
+          </td>
+          <td class="text-right num">${fmt(x.r.clientPrice)}</td>
+          <td class="text-right num text-muted">${fmt(x.r.totalCost)}</td>
+          <td class="text-right num">${fmt(x.r.partnerMoney)} (${x.r.partnerSharePct}%)</td>
+          <td class="text-right num"><strong>${fmt(x.r.danilMoney)}</strong></td>
+          <td class="text-right num text-muted">${x.r.danilHours} / ${x.r.partnerHours}ч</td>
+          <td class="text-right"><button type="button" data-open-client="${escapeHtml(x.c.id)}" class="btn btn-sm btn-subtle">Открыть</button></td>
         </tr>
-        <tr>
-          <td><strong>Клиент 2 (Reels)</strong></td>
-          <td class="text-right num">${fmt(r2.clientPrice)}</td>
-          <td class="text-right num text-muted">${fmt(r2.totalCost)}</td>
-          <td class="text-right num">${fmt(r2.partnerMoney)} (${r2.partnerSharePct}%)</td>
-          <td class="text-right num"><strong>${fmt(r2.danilMoney)}</strong></td>
-          <td class="text-right"><button type="button" data-load-slot="slot2" class="btn btn-sm btn-subtle load-slot-btn">Открыть</button></td>
-        </tr>
+      `).join('') + `
         <tr class="total-row">
-          <td>ИТОГО за месяц (Ultra 5x = ${fmt(realUltraStudio)} целиком)</td>
+          <td>ИТОГО (Ultra 5x = ${fmt(realUltraStudio)} целиком)</td>
           <td class="text-right num">${fmt(totClient)}</td>
           <td class="text-right num">${fmt(totCost)}</td>
           <td class="text-right num">${fmt(totPartner)}</td>
           <td class="text-right num">${fmt(totDanil)}</td>
+          <td class="text-right num">${totDanilHours} / ${totPartnerHours}ч</td>
           <td></td>
         </tr>
       `;
@@ -2428,7 +2719,8 @@
       document.getElementById('panel-summary').classList.toggle('hidden', tabName !== 'summary');
     }
 
-    function updateUI() {
+    function updateUI(opts = {}) {
+      const { skipPush = false } = opts;
       const r = calculate(state);
 
       const clientNameInput = document.getElementById('active-client-name');
@@ -2444,9 +2736,19 @@
       const quotePrice = round500(r.retailPrice);
       const quoteEl = document.getElementById('kpi-quote-price');
       if (quoteEl) quoteEl.textContent = fmt(quotePrice);
-      const volQuoteEl = document.getElementById('vol-quote-price');
-      if (volQuoteEl) volQuoteEl.textContent = fmt(quotePrice);
       syncVolumeUI();
+
+      const totalReels = getClientReelsCount(state);
+      const avgReelEl = document.getElementById('vol-avg-reel');
+      if (avgReelEl) avgReelEl.textContent = totalReels > 0 ? fmt(Math.round(r.clientPrice / totalReels)) : '—';
+
+      const applyQuoteBtn = document.getElementById('btn-apply-quote');
+      if (applyQuoteBtn) {
+        const hasCustom = Number(state.customClientPrice) > 0;
+        const needRound = !hasCustom && Math.round(r.retailPrice) !== quotePrice;
+        applyQuoteBtn.classList.toggle('hidden', !needRound);
+        if (needRound) applyQuoteBtn.textContent = `Округлить до ${fmt(quotePrice)}`;
+      }
 
       const mMode = state.monthMode === 'm2' ? 'm2' : 'm1';
       const m1Btn = document.getElementById('month-m1');
@@ -2465,8 +2767,10 @@
 
       document.getElementById('kpi-partner-money').textContent = fmt(r.partnerMoney);
       const partnerMetaEl = document.getElementById('kpi-partner-meta');
-      partnerMetaEl.textContent = `${r.partnerSharePct}%`;
+      partnerMetaEl.textContent = `${r.partnerSharePct}% · ${r.partnerHours} ч`;
       partnerMetaEl.style.color = 'var(--muted)';
+      const partnerHourlyEl = document.getElementById('kpi-partner-hourly');
+      if (partnerHourlyEl) partnerHourlyEl.textContent = `${fmt(r.partnerHourly)}/ч`;
       document.getElementById('kpi-partner-hours').textContent = `${r.partnerHours} ч`;
 
       const pBreakEl = document.getElementById('kpi-partner-breakdown');
@@ -2482,9 +2786,11 @@
 
       const danilSharePct = r.teamProfit > 0 ? Math.max(0, 100 - r.partnerSharePct) : 0;
       document.getElementById('kpi-danil-money').textContent = fmt(r.danilMoney);
-      document.getElementById('kpi-danil-meta').textContent = `${danilSharePct}%`;
+      document.getElementById('kpi-danil-meta').textContent = `${danilSharePct}% · ${r.danilHours} ч`;
+      const danilHourlyEl = document.getElementById('kpi-danil-hourly');
+      if (danilHourlyEl) danilHourlyEl.textContent = `${fmt(r.danilHourly)}/ч`;
 
-      document.getElementById('bar-profit-total').textContent = fmt(r.teamProfit);
+      document.getElementById('bar-profit-total').textContent = `${fmt(r.teamProfit)} (${r.marginPct}%)`;
       const denom = Math.max(1, r.clientPrice);
       const wCost = Math.min(100, Math.max(0, (r.totalCost / denom) * 100));
       const wPart = r.teamProfit > 0 ? Math.min(100 - wCost, (r.partnerMoney / denom) * 100) : 0;
@@ -2509,18 +2815,37 @@
 
       const targetBudgetEl = document.getElementById('target-budget');
       const fitMsgEl = document.getElementById('fit-msg');
+      const diffMsgEl = document.getElementById('price-diff-msg');
       if (Number(state.customClientPrice) > 0) {
         if (document.activeElement !== targetBudgetEl) {
           targetBudgetEl.value = Math.round(Number(state.customClientPrice));
         }
         fitMsgEl.innerHTML = `<span>Закреплено: <strong>${fmt(state.customClientPrice)}</strong></span><button type="button" id="btn-clear-custom-price" class="btn btn-sm btn-ghost" style="padding:2px 8px;">Сбросить</button>`;
         fitMsgEl.classList.remove('hidden');
+
+        if (diffMsgEl) {
+          const diff = r.clientPrice - quotePrice;
+          if (diff <= -1000) {
+            diffMsgEl.className = 'price-diff-note warn';
+            diffMsgEl.innerHTML = `<span>⚠ Ниже задач на ${fmt(Math.abs(diff))} (${state.partnerMode === 'fixed' ? 'по фикс %' : 'за счёт Данила'})</span><button type="button" id="btn-sync-price" class="btn btn-sm btn-subtle" style="padding:2px 8px;">Выровнять</button>`;
+          } else if (diff >= 1000) {
+            diffMsgEl.className = 'price-diff-note ok';
+            diffMsgEl.innerHTML = `<span>+${fmt(diff)} к задачам → ${state.partnerMode === 'fixed' ? 'по фикс %' : 'маржа Данила'}</span>`;
+          } else {
+            diffMsgEl.className = 'price-diff-note hidden';
+            diffMsgEl.innerHTML = '';
+          }
+        }
       } else {
         if (document.activeElement !== targetBudgetEl) {
           targetBudgetEl.value = '';
         }
         fitMsgEl.classList.add('hidden');
         fitMsgEl.innerHTML = '';
+        if (diffMsgEl) {
+          diffMsgEl.className = 'price-diff-note hidden';
+          diffMsgEl.innerHTML = '';
+        }
       }
 
       document.getElementById('mode-auto').classList.toggle('active', state.partnerMode === 'auto');
@@ -2530,14 +2855,20 @@
       document.getElementById('fixed-pct-readout').textContent = `${state.fixedPartnerPct}%`;
       document.getElementById('auto-share-hint').textContent = `${r.autoSharePct}%`;
       document.getElementById('guarantee-shoot').checked = state.guaranteeShootMin;
+      const gLabel = document.getElementById('guarantee-shoot-label');
+      if (gLabel) gLabel.textContent = `Гарантия съёмки (${fmt(r.shootOpRate)} × выезды)`;
 
+      const offerClientBtn = document.getElementById('offer-mode-client');
+      const offerDetBtn = document.getElementById('offer-mode-detailed');
+      if (offerClientBtn) offerClientBtn.classList.toggle('active', uiState.offerMode === 'client');
+      if (offerDetBtn) offerDetBtn.classList.toggle('active', uiState.offerMode === 'detailed');
       if (uiState.showPreview) {
         document.getElementById('offer-preview').textContent = buildOfferText();
       }
 
       updatePresetSubtitles();
       renderSummary();
-      saveState();
+      saveState({ skipPush });
     }
 
     function initTheme() {
@@ -2550,7 +2881,8 @@
       const applyTheme = (t) => {
         document.body.classList.toggle('theme-light', t === 'light');
         document.body.classList.toggle('theme-dark', t === 'dark');
-        btn.textContent = t === 'light' ? '☾ Тёмная' : '☀ Светлая';
+        btn.textContent = t === 'light' ? '☾' : '☀';
+        btn.title = t === 'light' ? 'Тёмная тема' : 'Светлая тема';
       };
 
       applyTheme(theme);
@@ -2569,6 +2901,75 @@
 
     document.getElementById('btn-goto-costs').addEventListener('click', () => switchTab('costs'));
 
+    let modalConfirmHandler = null;
+
+    function closeModal() {
+      const backdrop = document.getElementById('app-modal');
+      if (backdrop) backdrop.classList.add('hidden');
+      modalConfirmHandler = null;
+    }
+
+    function openModal({ title, message = '', inputValue = null, placeholder = '', confirmText = 'Подтвердить', danger = false, onConfirm }) {
+      const backdrop = document.getElementById('app-modal');
+      const titleEl = document.getElementById('modal-title');
+      const msgEl = document.getElementById('modal-msg');
+      const inputEl = document.getElementById('modal-input');
+      const confirmBtn = document.getElementById('modal-confirm');
+
+      titleEl.textContent = title || '';
+      if (message) {
+        msgEl.textContent = message;
+        msgEl.classList.remove('hidden');
+      } else {
+        msgEl.classList.add('hidden');
+      }
+
+      if (inputValue !== null && inputValue !== undefined) {
+        inputEl.value = String(inputValue);
+        inputEl.placeholder = placeholder || '';
+        inputEl.classList.remove('hidden');
+      } else {
+        inputEl.classList.add('hidden');
+      }
+
+      confirmBtn.textContent = confirmText;
+      confirmBtn.className = danger ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-accent';
+      modalConfirmHandler = () => {
+        const val = inputEl.classList.contains('hidden') ? true : inputEl.value;
+        closeModal();
+        if (onConfirm) onConfirm(val);
+      };
+
+      backdrop.classList.remove('hidden');
+      if (!inputEl.classList.contains('hidden')) {
+        inputEl.focus();
+        inputEl.select();
+      } else {
+        confirmBtn.focus();
+      }
+    }
+
+    document.getElementById('modal-cancel').addEventListener('click', closeModal);
+    document.getElementById('modal-confirm').addEventListener('click', () => {
+      if (modalConfirmHandler) modalConfirmHandler();
+    });
+    document.getElementById('modal-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && modalConfirmHandler) {
+        e.preventDefault();
+        modalConfirmHandler();
+      }
+    });
+    document.getElementById('app-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'app-modal') closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+        const pop = document.getElementById('collab-popover');
+        if (pop) pop.classList.add('hidden');
+      }
+    });
+
     function selectClient(clientId) {
       ensureClientsInitialized();
       if (clientId === state.activeClientId) return;
@@ -2578,26 +2979,31 @@
       state.activeClientId = target.id;
       applyClientData(target.data, state);
       renderTasks();
-      updateUI();
-      saveState();
+      updateUI({ skipPush: true });
     }
 
     function createNewClient() {
       ensureClientsInitialized();
-      const rawName = prompt('Название нового клиента:', `Клиент ${state.clients.length + 1}`);
-      if (rawName === null) return;
-      const name = rawName.trim() || `Клиент ${state.clients.length + 1}`;
-      syncActiveClientData();
-      const newId = 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
-      const tmp = extractClientData(state);
-      applyPreset('client1', tmp);
-      const newClient = { id: newId, name, data: extractClientData(tmp) };
-      state.clients.push(newClient);
-      state.activeClientId = newId;
-      applyClientData(newClient.data, state);
-      renderTasks();
-      updateUI();
-      saveState();
+      const defaultName = `Клиент ${state.clients.length + 1}`;
+      openModal({
+        title: 'Новый клиент',
+        inputValue: defaultName,
+        placeholder: 'Название клиента',
+        confirmText: 'Создать',
+        onConfirm: (rawName) => {
+          const name = String(rawName || '').trim() || defaultName;
+          syncActiveClientData();
+          const newId = 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+          const tmp = extractClientData(state);
+          applyPreset('client1', tmp);
+          const newClient = { id: newId, name, inSummary: true, data: extractClientData(tmp) };
+          state.clients.push(newClient);
+          state.activeClientId = newId;
+          applyClientData(newClient.data, state);
+          renderTasks();
+          updateUI();
+        }
+      });
     }
 
     function renameClient(clientId, newName) {
@@ -2608,7 +3014,6 @@
       if (!cleaned) return;
       target.name = cleaned;
       updateUI();
-      saveState();
     }
 
     function deleteClient(clientId) {
@@ -2616,15 +3021,21 @@
       if (state.clients.length <= 1) return;
       const target = state.clients.find(c => c.id === clientId);
       if (!target) return;
-      if (!confirm(`Удалить клиента «${target.name}»?`)) return;
-      state.clients = state.clients.filter(c => c.id !== clientId);
-      if (state.activeClientId === clientId) {
-        state.activeClientId = state.clients[0].id;
-        applyClientData(state.clients[0].data, state);
-        renderTasks();
-      }
-      updateUI();
-      saveState();
+      openModal({
+        title: 'Удалить клиента?',
+        message: `Клиент «${target.name}» будет удалён из расчёта и сводки.`,
+        confirmText: 'Удалить',
+        danger: true,
+        onConfirm: () => {
+          state.clients = state.clients.filter(c => c.id !== clientId);
+          if (state.activeClientId === clientId) {
+            state.activeClientId = state.clients[0].id;
+            applyClientData(state.clients[0].data, state);
+            renderTasks();
+          }
+          updateUI();
+        }
+      });
     }
 
     document.getElementById('presets-bar').addEventListener('click', (e) => {
@@ -2638,8 +3049,13 @@
         const cid = actionBtn.dataset.clientId;
         if (actionBtn.dataset.action === 'rename') {
           const cur = state.clients.find(c => c.id === cid);
-          const next = prompt('Новое имя клиента:', cur ? cur.name : '');
-          if (next !== null) renameClient(cid, next);
+          openModal({
+            title: 'Переименовать клиента',
+            inputValue: cur ? cur.name : '',
+            placeholder: 'Имя клиента',
+            confirmText: 'Сохранить',
+            onConfirm: (next) => renameClient(cid, next)
+          });
         } else if (actionBtn.dataset.action === 'delete') {
           deleteClient(cid);
         }
@@ -2697,23 +3113,32 @@
       if (changedKey === 'reels') {
         setTask('edit_base', baseQ, true);
         setTask('edit_3d', d3Q, true);
-        for (const id of ['ideas_reels', 'adapt_reels', 'scripts', 'edits', 'posting']) {
+        for (const id of ['ideas_reels', 'adapt_reels', 'scripts', 'edits']) {
           setTask(id, totalReels, true);
+        }
+        const postTask = state.tasks.find(x => x.id === 'posting');
+        if (postTask) {
+          if (totalReels === 0) {
+            postTask.qty = 0;
+            postTask.active = false;
+          } else if (postTask.active) {
+            postTask.qty = totalReels;
+          }
         }
       } else if (changedKey === 'shoots') {
         setTask('shoot_op', shootsQ, true);
         setTask('shoot_tz', shootsQ, true);
         const coord = state.tasks.find(x => x.id === 'shoot_coord');
         if (coord && coord.active) coord.qty = shootsQ;
-      } else if (changedKey === 'posts') {
-        setTask('posts_tg', postsQ, true);
-      } else if (changedKey === 'carousels') {
-        setTask('carousels', carouselsQ, true);
+      } else if (changedKey === 'posts' || changedKey === 'carousels') {
+        if (changedKey === 'posts') setTask('posts_tg', postsQ, true);
+        if (changedKey === 'carousels') setTask('carousels', carouselsQ, true);
+        const tgIdeas = state.tasks.find(x => x.id === 'ideas_tg');
+        if (tgIdeas) tgIdeas.active = (postsQ + carouselsQ) > 0;
       }
 
       renderTasks();
       updateUI();
-      saveState();
     }
 
     document.getElementById('vol-reels-base').addEventListener('input', () => applyVolumeInputs('reels'));
@@ -2754,13 +3179,20 @@
       const r = calculate(state);
       state.customClientPrice = round500(r.retailPrice);
       updateUI();
-      saveState();
     });
 
     document.getElementById('btn-reset-preset').addEventListener('click', () => {
-      applyPreset(state.activePreset || 'client1');
-      renderTasks();
-      updateUI();
+      openModal({
+        title: 'Сбросить клиента?',
+        message: 'Текущие галочки, ставки и своя цена для этого клиента вернутся к шаблону.',
+        confirmText: 'Сбросить',
+        danger: true,
+        onConfirm: () => {
+          applyPreset(state.activePreset || 'client1');
+          renderTasks();
+          updateUI();
+        }
+      });
     });
 
     document.getElementById('filter-all').addEventListener('click', () => {
@@ -2783,10 +3215,17 @@
     });
 
     document.getElementById('btn-all-danil').addEventListener('click', () => {
-      state.partnerMode = 'auto';
-      state.tasks.forEach(t => { t.owner = 'danil'; });
-      renderTasks();
-      updateUI();
+      openModal({
+        title: 'Всё на Даниле?',
+        message: 'Переключить исполнителя во всех задачах текущего клиента на Данила?',
+        confirmText: 'Переключить',
+        onConfirm: () => {
+          state.partnerMode = 'auto';
+          state.tasks.forEach(t => { t.owner = 'danil'; });
+          renderTasks();
+          updateUI();
+        }
+      });
     });
 
     document.getElementById('btn-open-add').addEventListener('click', () => {
@@ -2936,6 +3375,13 @@
         updateUI();
       }
     });
+    document.getElementById('price-diff-msg').addEventListener('click', (e) => {
+      if (e.target.closest('#btn-sync-price')) {
+        const r = calculate(state);
+        state.customClientPrice = round500(r.retailPrice);
+        updateUI();
+      }
+    });
 
     document.getElementById('mode-auto').addEventListener('click', () => {
       state.partnerMode = 'auto';
@@ -2954,37 +3400,45 @@
       updateUI();
     });
 
-    function saveSlotWithFeedback(slotKey, btn) {
-      state.slots[slotKey] = JSON.parse(JSON.stringify({ ...state, slots: undefined }));
+    document.getElementById('summary-tbody').addEventListener('change', (e) => {
+      const toggle = e.target.closest('.summary-include-toggle');
+      if (!toggle) return;
+      ensureClientsInitialized();
+      const c = state.clients.find(x => x.id === toggle.dataset.clientId);
+      if (!c) return;
+      c.inSummary = toggle.checked;
       renderSummary();
       saveState();
-      const orig = btn.textContent;
-      btn.textContent = 'Сохранено ✓';
-      setTimeout(() => { btn.textContent = orig; }, 1400);
-    }
-
-    document.getElementById('save-slot-1-top').addEventListener('click', (e) => saveSlotWithFeedback('slot1', e.target));
-    document.getElementById('save-slot-2-top').addEventListener('click', (e) => saveSlotWithFeedback('slot2', e.target));
+    });
 
     document.getElementById('summary-tbody').addEventListener('click', (e) => {
-      const btn = e.target.closest('.load-slot-btn');
+      const btn = e.target.closest('[data-open-client]');
       if (!btn) return;
-      const slotData = state.slots[btn.dataset.loadSlot];
-      if (!slotData) return;
-      const preservedSlots = state.slots;
-      Object.assign(state, JSON.parse(JSON.stringify(slotData)), { slots: preservedSlots });
-      renderTasks();
-      updateUI();
+      selectClient(btn.dataset.openClient);
       switchTab('tasks');
     });
 
     document.getElementById('btn-toggle-preview').addEventListener('click', () => {
       uiState.showPreview = !uiState.showPreview;
-      const box = document.getElementById('offer-preview');
-      box.classList.toggle('hidden', !uiState.showPreview);
+      const wrap = document.getElementById('offer-preview-wrap');
+      wrap.classList.toggle('hidden', !uiState.showPreview);
       if (uiState.showPreview) {
-        box.textContent = buildOfferText();
+        document.getElementById('offer-preview').textContent = buildOfferText();
       }
+    });
+
+    document.getElementById('offer-mode-client').addEventListener('click', () => {
+      uiState.offerMode = 'client';
+      document.getElementById('offer-mode-client').classList.add('active');
+      document.getElementById('offer-mode-detailed').classList.remove('active');
+      if (uiState.showPreview) document.getElementById('offer-preview').textContent = buildOfferText();
+    });
+
+    document.getElementById('offer-mode-detailed').addEventListener('click', () => {
+      uiState.offerMode = 'detailed';
+      document.getElementById('offer-mode-detailed').classList.add('active');
+      document.getElementById('offer-mode-client').classList.remove('active');
+      if (uiState.showPreview) document.getElementById('offer-preview').textContent = buildOfferText();
     });
 
     document.getElementById('btn-copy-offer').addEventListener('click', async () => {
@@ -2993,14 +3447,13 @@
       try {
         await navigator.clipboard.writeText(text);
         btn.textContent = 'Скопировано ✓';
-        setTimeout(() => { btn.textContent = 'Скопировать смету'; }, 1600);
+        setTimeout(() => { btn.textContent = 'Скопировать КП'; }, 1600);
       } catch {
         uiState.showPreview = true;
-        const box = document.getElementById('offer-preview');
-        box.textContent = text;
-        box.classList.remove('hidden');
+        document.getElementById('offer-preview-wrap').classList.remove('hidden');
+        document.getElementById('offer-preview').textContent = text;
         btn.textContent = 'Текст открыт ниже';
-        setTimeout(() => { btn.textContent = 'Скопировать смету'; }, 1800);
+        setTimeout(() => { btn.textContent = 'Скопировать КП'; }, 1800);
       }
     });
 
@@ -3086,8 +3539,10 @@
     function setSyncStatus(mode, text) {
       const dot = document.getElementById('sync-dot');
       const label = document.getElementById('sync-label');
+      const badge = document.getElementById('sync-room-badge');
       if (dot) dot.className = 'sync-dot ' + (mode || '');
       if (label) label.textContent = text;
+      if (badge) badge.textContent = roomId ? `· ${roomId}` : '';
     }
 
     function updateActorUI() {
@@ -3122,15 +3577,21 @@
       const nextClients = Object.fromEntries((next.clients || []).map(c => [c.id, c]));
       for (const nc of next.clients || []) {
         if (!prevClients[nc.id]) changes.push(`+ Клиент «${nc.name}»`);
-        else if (prevClients[nc.id].name !== nc.name) changes.push(`Клиент: «${prevClients[nc.id].name}» → «${nc.name}»`);
+        else {
+          if (prevClients[nc.id].name !== nc.name) changes.push(`Клиент: «${prevClients[nc.id].name}» → «${nc.name}»`);
+          if (Boolean(prevClients[nc.id].inSummary) !== Boolean(nc.inSummary)) {
+            changes.push(`${nc.name}: ${nc.inSummary ? 'в сводке' : 'убран из сводки'}`);
+          }
+        }
       }
       for (const pc of prev.clients || []) {
         if (!nextClients[pc.id]) changes.push(`− Клиент «${pc.name}»`);
       }
-      if (prev.activeClientId !== next.activeClientId && nextClients[next.activeClientId]) {
-        changes.push(`Открыл «${nextClients[next.activeClientId].name}»`);
+      if (changes.length > 0 && prevClients[state.activeClientId] && nextClients[state.activeClientId]) {
         return changes.slice(0, 2).join('; ');
       }
+      const activeClientObj = nextClients[state.activeClientId];
+      const prefix = activeClientObj ? `${activeClientObj.name.split('·')[0].trim()}: ` : '';
       if (prev.activePreset !== next.activePreset) {
         changes.push('Пресет «' + (PRESET_NAMES[next.activePreset] || next.activePreset) + '»');
       }
@@ -3184,7 +3645,8 @@
         changes.push(...taskChanges);
       }
 
-      return changes.length ? changes.slice(0, 2).join('; ') : 'Обновление расчёта';
+      if (changes.length) return prefix + changes.slice(0, 2).join('; ');
+      return 'Обновление расчёта';
     }
 
     function applyRemotePayload(data, opts = {}) {
@@ -3192,30 +3654,51 @@
       let migrated = false;
       isApplyingRemote = true;
       try {
-        Object.assign(state, data.state);
-        state.rateSchemaVersion = Number(data.state.rateSchemaVersion) || 1;
-        const tplById = Object.fromEntries(TASKS_TEMPLATE.map(t => [t.id, t]));
-        state.tasks = state.tasks.map(t => {
-          const tpl = !t.custom ? tplById[t.id] : null;
-          return tpl ? { ...t, group: tpl.group, name: tpl.name } : t;
-        });
-        ensureClientsInitialized();
-        migrated = migrateStateRatesV2(state);
-        if (state.monthMode !== 'm1' && state.monthMode !== 'm2') {
-          state.monthMode = inferMonthMode(state.tasks);
-        }
-        if (Array.isArray(state.clients)) {
+        let localActiveId = state.activeClientId;
+        try {
+          if (!localActiveId) localActiveId = localStorage.getItem(ACTIVE_CLIENT_KEY);
+        } catch {}
+
+        const remoteState = data.state;
+        state.rateSchemaVersion = Number(remoteState.rateSchemaVersion) || 1;
+
+        if (Array.isArray(remoteState.clients) && remoteState.clients.length > 0) {
+          state.clients = JSON.parse(JSON.stringify(remoteState.clients));
           for (const c of state.clients) {
+            if (c && typeof c.inSummary !== 'boolean') c.inSummary = defaultInSummary(c);
             if (c && c.data && c.data.monthMode !== 'm1' && c.data.monthMode !== 'm2') {
               c.data.monthMode = inferMonthMode(c.data.tasks);
             }
           }
+          const keepLocal = state.clients.some(c => c.id === localActiveId);
+          state.activeClientId = keepLocal ? localActiveId : state.clients[0].id;
+          const activeClient = state.clients.find(c => c.id === state.activeClientId);
+          if (activeClient && activeClient.data) {
+            applyClientData(activeClient.data, state);
+          }
+        } else {
+          Object.assign(state, remoteState);
+          state.rateSchemaVersion = Number(remoteState.rateSchemaVersion) || 1;
+          const tplById = Object.fromEntries(TASKS_TEMPLATE.map(t => [t.id, t]));
+          state.tasks = state.tasks.map(t => {
+            const tpl = !t.custom ? tplById[t.id] : null;
+            return tpl ? { ...t, group: tpl.group, name: tpl.name } : t;
+          });
+          ensureClientsInitialized();
+        }
+
+        migrated = migrateStateRatesV2(state);
+        if (state.monthMode !== 'm1' && state.monthMode !== 'm2') {
+          state.monthMode = inferMonthMode(state.tasks);
         }
         changelog = Array.isArray(data.log) ? data.log : [];
         lastSyncedSnapshot = cloneSyncState(state);
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (state.activeClientId) localStorage.setItem(ACTIVE_CLIENT_KEY, state.activeClientId);
+        } catch {}
         renderTasks();
-        updateUI();
+        updateUI({ skipPush: true });
         renderChangelog();
       } finally {
         isApplyingRemote = false;
@@ -3350,8 +3833,20 @@
       }
     });
 
+    document.getElementById('btn-collab-popover').addEventListener('click', (e) => {
+      e.stopPropagation();
+      document.getElementById('collab-popover').classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.querySelector('.sync-pill-wrap');
+      const pop = document.getElementById('collab-popover');
+      if (pop && wrap && !wrap.contains(e.target)) {
+        pop.classList.add('hidden');
+      }
+    });
+
     initTheme();
-    initSlots();
     updateActorUI();
     document.getElementById('room-id-input').value = roomId;
 
