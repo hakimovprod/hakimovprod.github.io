@@ -627,7 +627,7 @@
     /* Строка задачи */
     .task-row {
       display: grid;
-      grid-template-columns: 24px minmax(0, 1fr) 88px 80px 162px 80px;
+      grid-template-columns: 24px minmax(0, 1fr) 84px 74px 56px 156px 76px;
       gap: 10px;
       align-items: center;
       padding: 11px 18px;
@@ -797,6 +797,21 @@
       font-size: 12px;
       color: var(--muted);
       user-select: none;
+    }
+
+    .hours-input {
+      width: 38px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      text-align: right;
+      font-size: 12px;
+      outline: none;
+      padding: 0;
+    }
+
+    .hours-input:focus {
+      color: var(--fg);
     }
 
     /* Сегментированный переключатель исполнителя: Данил / Даша / 50/50 */
@@ -1426,6 +1441,7 @@
       .task-sum { flex: 0 0 auto; margin-left: auto; }
       .task-qty-cell { flex: 0 0 auto; margin-left: 28px; }
       .task-rate-cell { flex: 0 0 auto; }
+      .task-hours-cell { flex: 0 0 auto; }
       .task-owner-cell { flex: 0 0 auto; margin-left: auto; }
       .add-task-panel {
         grid-template-columns: 1fr 1fr;
@@ -1774,9 +1790,10 @@
             <summary>Ещё настройки</summary>
             <div class="more-settings-body">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px;">
-                <span class="text-muted">Доля Даши</span>
+                <span class="text-muted">Делёж прибыли</span>
                 <div class="seg-group">
-                  <button type="button" id="mode-auto" class="seg-btn active">По задачам</button>
+                  <button type="button" id="mode-hours" class="seg-btn active">По часам</button>
+                  <button type="button" id="mode-auto" class="seg-btn">По ставкам</button>
                   <button type="button" id="mode-fixed" class="seg-btn">Фикс %</button>
                 </div>
               </div>
@@ -1802,7 +1819,7 @@
                 <span id="kpi-partner-hours" class="num">0 ч</span>
               </div>
 
-              <label style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer; user-select:none;">
+              <label id="guarantee-shoot-wrap" style="display:flex; align-items:center; gap:8px; font-size:12px; cursor:pointer; user-select:none;">
                 <input id="guarantee-shoot" type="checkbox" checked style="accent-color:var(--accent); width:16px; height:16px; cursor:pointer;" />
                 <span id="guarantee-shoot-label">Гарантия съёмки (6 500 ₽ × выезды)</span>
               </label>
@@ -1868,15 +1885,15 @@
       { id: 'scripts', group: 'Стратегия и сценарии', name: 'Сценарии + фактчек', unit: 'шт', isQty: true, qty: 12, rate: 350, hours: 0.3, owner: 'danil', active: true },
 
       // Группа 2: Съёмка
-      { id: 'shoot_op', group: 'Съёмка', name: 'Съёмка оператором + сортировка', unit: 'съёмка', isQty: true, qty: 1, rate: 5500, hours: 7.0, owner: 'partner', active: true },
+      { id: 'shoot_op', group: 'Съёмка', name: 'Съёмка оператором + сортировка', unit: 'съёмка', isQty: true, qty: 1, rate: 6500, hours: 7.0, owner: 'partner', active: true },
       { id: 'shoot_tz', group: 'Съёмка', name: 'ТЗ на съёмку (с ИИ)', unit: 'съёмка', isQty: true, qty: 1, rate: 350, hours: 0.3, owner: 'danil', active: true },
       { id: 'shoot_coord', group: 'Съёмка', name: 'Координация съёмки', unit: 'съёмка', isQty: true, qty: 1, rate: 500, hours: 0.75, owner: 'danil', active: false },
 
       // Группа 3: Монтаж и ИИ
       { id: 'edit_base', group: 'Монтаж и ИИ', name: 'Монтаж Reels (базовый)', unit: 'шт', isQty: true, qty: 10, rate: 1000, hours: 0.9, owner: 'danil', active: true },
       { id: 'edit_3d', group: 'Монтаж и ИИ', name: 'Сложный монтаж (3D / моушн)', unit: 'шт', isQty: true, qty: 2, rate: 2000, hours: 1.5, owner: 'danil', active: true },
-      { id: 'veo', group: 'Монтаж и ИИ', name: 'Генерация в Veo', unit: 'шт', isQty: true, qty: 3, rate: 350, hours: 0.3, owner: 'danil', active: true },
-      { id: 'banana', group: 'Монтаж и ИИ', name: 'Генерация в Nano Banana', unit: 'шт', isQty: true, qty: 4, rate: 250, hours: 0.2, owner: 'danil', active: true },
+      { id: 'veo', group: 'Монтаж и ИИ', name: 'Генерация в Veo (2–4 дубля)', unit: 'сцена', isQty: true, qty: 3, rate: 500, hours: 0.75, owner: 'danil', active: true },
+      { id: 'banana', group: 'Монтаж и ИИ', name: 'Генерация в Nano Banana (2–4 дубля)', unit: 'визуал', isQty: true, qty: 4, rate: 300, hours: 0.4, owner: 'danil', active: true },
       { id: 'edits', group: 'Монтаж и ИИ', name: 'Внесение правок', unit: 'ролик', isQty: true, qty: 12, rate: 150, hours: 0.2, owner: 'danil', active: true },
 
       // Группа 4: Telegram и карусели
@@ -1900,7 +1917,7 @@
 
     const STORAGE_KEY = 'reels_calc_v3';
     const ACTIVE_CLIENT_KEY = 'vera_calc_active_client_v1';
-    const RATE_SCHEMA_VERSION = 3;
+    const RATE_SCHEMA_VERSION = 4;
     const OLD_RATES_V1 = {
       market: 1500, brief: 800, brief_decode: 200, trends: 1800,
       ideas_reels: 250, adapt_reels: 250, scripts: 650,
@@ -1931,7 +1948,7 @@
       usdRate: 100,
       otherCost: 300,
       customClientPrice: null,
-      partnerMode: 'auto',
+      partnerMode: 'hours',
       costShareMode: 'proportional',
       fixedPartnerPct: 30,
       guaranteeShootMin: true,
@@ -1970,7 +1987,7 @@
         if (k === 'tasks' && Array.isArray(data.tasks)) {
           targetState.tasks = JSON.parse(JSON.stringify(data.tasks)).map(t => {
             const tpl = !t.custom ? tplById[t.id] : null;
-            return tpl ? { ...t, group: tpl.group, name: tpl.name } : t;
+            return tpl ? { ...t, group: tpl.group, name: tpl.name, unit: tpl.unit } : t;
           });
         } else if (data[k] !== undefined) {
           targetState[k] = data[k];
@@ -2033,7 +2050,7 @@
       return activeQty('scripts') || activeQty('ideas_reels');
     }
 
-    function migrateTaskArrayRatesV2(tasks) {
+    function migrateTaskArrayRatesV2(tasks, prevVersion = 1) {
       if (!Array.isArray(tasks)) return false;
       const tplById = Object.fromEntries(TASKS_TEMPLATE.map(t => [t.id, t]));
       let changed = false;
@@ -2044,11 +2061,22 @@
         const oldRate1 = OLD_RATES_V1[t.id];
         const oldRate2 = OLD_RATES_V2[t.id];
         const curRate = Number(t.rate);
-        if ((curRate === oldRate1 || curRate === oldRate2) && curRate !== tpl.rate) {
+        if (t.id === 'shoot_op' && curRate === 5500) {
+          t.rate = tpl.rate;
+          changed = true;
+        } else if (t.id === 'veo' && (curRate === 400 || curRate === 300 || curRate === 350)) {
+          t.rate = tpl.rate;
+          t.unit = tpl.unit;
+          changed = true;
+        } else if (t.id === 'banana' && (curRate === 250 || curRate === 200)) {
+          t.rate = tpl.rate;
+          t.unit = tpl.unit;
+          changed = true;
+        } else if ((curRate === oldRate1 || curRate === oldRate2) && curRate !== tpl.rate) {
           t.rate = tpl.rate;
           changed = true;
         }
-        if (Number(t.hours) !== tpl.hours) {
+        if (prevVersion < 4 && Number(t.hours) !== tpl.hours) {
           t.hours = tpl.hours;
           changed = true;
         }
@@ -2057,18 +2085,27 @@
     }
 
     function migrateStateRatesV2(st) {
-      if (!st || Number(st.rateSchemaVersion) >= RATE_SCHEMA_VERSION) return false;
-      let changed = migrateTaskArrayRatesV2(st.tasks);
+      const prevVer = Number(st?.rateSchemaVersion) || 1;
+      if (!st || prevVer >= RATE_SCHEMA_VERSION) return false;
+      let changed = migrateTaskArrayRatesV2(st.tasks, prevVer);
       if (st.costShareMode !== 'danil' && st.costShareMode !== 'proportional') {
         st.costShareMode = 'proportional';
+        changed = true;
+      }
+      if (!st.partnerMode || st.partnerMode === 'auto') {
+        st.partnerMode = 'hours';
         changed = true;
       }
       if (Array.isArray(st.clients)) {
         for (const c of st.clients) {
           if (!c || !c.data) continue;
-          if (migrateTaskArrayRatesV2(c.data.tasks)) changed = true;
+          if (migrateTaskArrayRatesV2(c.data.tasks, prevVer)) changed = true;
           if (c.data.costShareMode !== 'danil' && c.data.costShareMode !== 'proportional') {
             c.data.costShareMode = 'proportional';
+            changed = true;
+          }
+          if (!c.data.partnerMode || c.data.partnerMode === 'auto') {
+            c.data.partnerMode = 'hours';
             changed = true;
           }
         }
@@ -2196,11 +2233,24 @@
       const teamProfit = teamProfitExact > 0 ? round500(teamProfitExact) : Math.round(teamProfitExact);
 
       const costShareMode = st.costShareMode === 'danil' ? 'danil' : 'proportional';
+      const pMode = st.partnerMode === 'fixed' ? 'fixed' : (st.partnerMode === 'auto' ? 'auto' : 'hours');
       const autoShare = tasksRetail > 0 ? partnerTasksSum / tasksRetail : 0;
+      const totalHours = danilHours + partnerHours;
+      const hoursShare = totalHours > 0 ? partnerHours / totalHours : 0;
 
       let basePartnerMoney = 0;
-      if (st.partnerMode === 'fixed') {
+      if (pMode === 'fixed') {
         basePartnerMoney = teamProfit > 0 ? round500(teamProfitExact * (st.fixedPartnerPct / 100)) : 0;
+      } else if (pMode === 'hours') {
+        if (costShareMode === 'proportional') {
+          basePartnerMoney = (teamProfitExact > 0 && totalHours > 0)
+            ? round500(teamProfitExact * hoursShare)
+            : 0;
+        } else {
+          basePartnerMoney = (clientPrice > 0 && totalHours > 0)
+            ? round500(clientPrice * hoursShare)
+            : 0;
+        }
       } else if (costShareMode === 'proportional') {
         basePartnerMoney = (teamProfitExact > 0 && tasksRetail > 0)
           ? round500(teamProfitExact * autoShare)
@@ -2209,8 +2259,8 @@
         basePartnerMoney = round500(partnerTasksSum);
       }
 
-      const shootGuaranteeApplied = Boolean(st.guaranteeShootMin && shootFloor > 0 && teamProfit > 0 && round500(shootFloor) > basePartnerMoney);
-      if (st.guaranteeShootMin && shootFloor > 0 && teamProfit > 0) {
+      const shootGuaranteeApplied = Boolean(pMode !== 'hours' && st.guaranteeShootMin && shootFloor > 0 && teamProfit > 0 && round500(shootFloor) > basePartnerMoney);
+      if (pMode !== 'hours' && st.guaranteeShootMin && shootFloor > 0 && teamProfit > 0) {
         basePartnerMoney = Math.min(teamProfit, Math.max(basePartnerMoney, round500(shootFloor)));
       }
 
@@ -2219,12 +2269,13 @@
       const danilMoney = teamProfit > 0 ? (teamProfit - partnerMoney) : teamProfit;
       const danilHourly = danilHours > 0 ? Math.round(danilMoney / danilHours) : 0;
       const partnerHourly = partnerHours > 0 ? Math.round(partnerMoney / partnerHours) : 0;
+      const teamHourly = totalHours > 0 ? Math.round(teamProfitExact / totalHours) : 0;
       const marginPct = clientPrice > 0 ? Math.round((teamProfitExact / clientPrice) * 100) : 0;
-      const partnerCostShare = (st.partnerMode === 'auto' && costShareMode === 'proportional')
-        ? Math.round(totalCost * autoShare)
+      const partnerCostShare = (pMode !== 'fixed' && costShareMode === 'proportional')
+        ? Math.round(totalCost * (pMode === 'hours' ? hoursShare : autoShare))
         : 0;
       const shootOpTask = (st.tasks || []).find(x => x && x.id === 'shoot_op');
-      const shootOpRate = shootOpTask ? (Number(shootOpTask.rate) || 5500) : 5500;
+      const shootOpRate = shootOpTask ? (Number(shootOpTask.rate) || 6500) : 6500;
 
       return {
         activeCount,
@@ -2244,14 +2295,17 @@
         teamProfit,
         marginPct,
         basePartnerMoney,
-        autoSharePct: Math.round(autoShare * 100),
+        autoSharePct: Math.round((pMode === 'hours' ? hoursShare : autoShare) * 100),
+        hoursSharePct: Math.round(hoursShare * 100),
         partnerSharePct,
         partnerMoney,
         danilMoney,
         danilHours: Number(danilHours.toFixed(1)),
         partnerHours: Number(partnerHours.toFixed(1)),
+        totalHours: Number(totalHours.toFixed(1)),
         danilHourly,
-        partnerHourly
+        partnerHourly,
+        teamHourly
       };
     }
 
@@ -2312,6 +2366,10 @@
           const qtyStr = t.isQty ? ` — ${q} ${unitStr}` : '';
           lines.push(`• ${cleanName}${qtyStr}`);
         }
+        lines.push('');
+        lines.push('Условия по правкам:');
+        lines.push('• Включён 1 круг правок одним списком на каждую единицу контента (ролик, пост, карусель).');
+        lines.push('• Дополнительные правки или смена утверждённой концепции после съёмки оплачиваются отдельно.');
         lines.push('');
         lines.push(`Итого: ${fmt(r.clientPrice)}${state.activePreset === 'pilot' ? '' : ' / мес'}`);
         return lines.join('\n');
@@ -2404,6 +2462,10 @@
       }
 
       lines.push('');
+      lines.push('Условия по правкам:');
+      lines.push('• Включён 1 круг правок одним списком на каждую единицу контента (ролик, пост, карусель).');
+      lines.push('• Дополнительные правки или смена утверждённой концепции после съёмки оплачиваются отдельно.');
+      lines.push('');
       lines.push(`Стоимость: ${fmt(r.clientPrice)}${state.activePreset === 'pilot' ? '' : ' / мес'}`);
       return lines.join('\n');
     }
@@ -2490,7 +2552,7 @@
           usdRate: Number(payload.ur) || 100,
           otherCost: Number(payload.oc) || 0,
           customClientPrice: Number(payload.cp) > 0 ? Math.round(Number(payload.cp)) : null,
-          partnerMode: payload.pm === 'fixed' ? 'fixed' : 'auto',
+          partnerMode: payload.pm === 'fixed' ? 'fixed' : (payload.pm === 'auto' ? 'auto' : 'hours'),
           costShareMode: payload.cs === 'd' ? 'danil' : 'proportional',
           fixedPartnerPct: Number(payload.fp) || 30,
           guaranteeShootMin: Boolean(payload.gs),
@@ -2526,7 +2588,7 @@
         const tplById = Object.fromEntries(TASKS_TEMPLATE.map(t => [t.id, t]));
         state.tasks = state.tasks.map(t => {
           const tpl = !t.custom ? tplById[t.id] : null;
-          return tpl ? { ...t, group: tpl.group, name: tpl.name } : t;
+          return tpl ? { ...t, group: tpl.group, name: tpl.name, unit: tpl.unit } : t;
         });
         migrateStateRatesV2(state);
         if (state.monthMode !== 'm1' && state.monthMode !== 'm2') {
@@ -2534,6 +2596,9 @@
         }
         if (state.costShareMode !== 'danil' && state.costShareMode !== 'proportional') {
           state.costShareMode = 'proportional';
+        }
+        if (state.partnerMode !== 'fixed' && state.partnerMode !== 'auto' && state.partnerMode !== 'hours') {
+          state.partnerMode = 'hours';
         }
         if (Array.isArray(state.clients)) {
           for (const c of state.clients) {
@@ -2643,6 +2708,12 @@
                 <span class="rate-suffix">₽</span>
               </div>
             </div>
+            <div class="task-hours-cell">
+              <div class="rate-wrap">
+                <input type="number" min="0" step="0.1" value="${t.hours}" data-id="${t.id}" class="hours-input num" title="Часов на 1 ед." />
+                <span class="rate-suffix">ч</span>
+              </div>
+            </div>
             <div class="task-owner-cell" style="text-align:center;">
               <div class="owner-seg" role="group" aria-label="Исполнитель">
                 <button type="button" data-id="${t.id}" data-owner="danil" class="owner-btn owner-danil${t.owner === 'danil' ? ' active' : ''}">Данил</button>
@@ -2695,13 +2766,16 @@
       const totProfitExact = totClient - totCost;
       const totProfit = totProfitExact > 0 ? round500(totProfitExact) : Math.round(totProfitExact);
 
-      const totPartnerRaw = selected.reduce((acc, x) => acc + x.r.partnerMoney, 0);
-      const totPartner = totProfit > 0 ? Math.min(totProfit, totPartnerRaw) : 0;
-      const totDanil = totProfit > 0 ? (totProfit - totPartner) : totProfit;
-
       const totDanilHours = Number(selected.reduce((acc, x) => acc + x.r.danilHours, 0).toFixed(1));
       const totPartnerHours = Number(selected.reduce((acc, x) => acc + x.r.partnerHours, 0).toFixed(1));
       const totTeamHours = Number((totDanilHours + totPartnerHours).toFixed(1));
+      const allEqualHours = selected.length > 0 && selected.every(x => (x.data.partnerMode || 'hours') === 'hours' && (x.data.costShareMode || 'proportional') === 'proportional');
+
+      const totPartnerRaw = selected.reduce((acc, x) => acc + x.r.partnerMoney, 0);
+      const totPartner = allEqualHours
+        ? ((totProfit > 0 && totTeamHours > 0) ? Math.min(totProfit, round500(totProfitExact * (totPartnerHours / totTeamHours))) : 0)
+        : (totProfit > 0 ? Math.min(totProfit, totPartnerRaw) : 0);
+      const totDanil = totProfit > 0 ? (totProfit - totPartner) : totProfit;
       const totDanilHourly = totDanilHours > 0 ? Math.round(totDanil / totDanilHours) : 0;
       const totPartnerHourly = totPartnerHours > 0 ? Math.round(totPartner / totPartnerHours) : 0;
       const totMarginPct = totClient > 0 ? Math.round((totProfitExact / totClient) * 100) : 0;
@@ -2829,11 +2903,14 @@
       document.getElementById('kpi-partner-hours').textContent = `${r.partnerHours} ч`;
 
       const pBreakEl = document.getElementById('kpi-partner-breakdown');
+      const pModeUI = state.partnerMode === 'fixed' ? 'fixed' : (state.partnerMode === 'auto' ? 'auto' : 'hours');
       if (r.partnerMoney === 0) {
         pBreakEl.textContent = 'без задач на Даше';
+      } else if (pModeUI === 'hours') {
+        pBreakEl.textContent = `равный час: ${fmt(r.teamHourly)}/ч · ${r.partnerHours} из ${r.totalHours} ч`;
       } else if (r.shootGuaranteeApplied) {
         pBreakEl.textContent = `гарантия съёмки ${fmt(r.shootFloor)}`;
-      } else if (state.partnerMode === 'auto' && r.costShareMode === 'proportional') {
+      } else if (pModeUI === 'auto' && r.costShareMode === 'proportional') {
         const costNote = r.partnerCostShare > 0 ? ` · расходы −${fmt(r.partnerCostShare)}` : '';
         pBreakEl.textContent = `задачи ${fmt(r.partnerTasksSum)}${costNote}`;
       } else {
@@ -2890,12 +2967,13 @@
         if (diffMsgEl) {
           const diff = r.clientPrice - quotePrice;
           const csMode = state.costShareMode === 'danil' ? 'danil' : 'proportional';
+          const pModeUI2 = state.partnerMode === 'fixed' ? 'fixed' : (state.partnerMode === 'auto' ? 'auto' : 'hours');
           if (diff <= -1000) {
-            const whoDown = state.partnerMode === 'fixed' ? 'по фикс %' : (csMode === 'proportional' ? 'по долям' : 'за счёт Данила');
+            const whoDown = pModeUI2 === 'fixed' ? 'по фикс %' : (csMode === 'proportional' ? (pModeUI2 === 'hours' ? 'по часам' : 'по долям') : 'за счёт Данила');
             diffMsgEl.className = 'price-diff-note warn';
             diffMsgEl.innerHTML = `<span>⚠ Ниже задач на ${fmt(Math.abs(diff))} (${whoDown})</span><button type="button" id="btn-sync-price" class="btn btn-sm btn-subtle" style="padding:2px 8px;">Выровнять</button>`;
           } else if (diff >= 1000) {
-            const whoUp = state.partnerMode === 'fixed' ? 'по фикс %' : (csMode === 'proportional' ? 'делится по долям' : 'маржа Данила');
+            const whoUp = pModeUI2 === 'fixed' ? 'по фикс %' : (csMode === 'proportional' ? (pModeUI2 === 'hours' ? 'делится по часам' : 'делится по долям') : 'маржа Данила');
             diffMsgEl.className = 'price-diff-note ok';
             diffMsgEl.innerHTML = `<span>+${fmt(diff)} к задачам → ${whoUp}</span>`;
           } else {
@@ -2915,14 +2993,19 @@
         }
       }
 
-      document.getElementById('mode-auto').classList.toggle('active', state.partnerMode === 'auto');
-      document.getElementById('mode-fixed').classList.toggle('active', state.partnerMode === 'fixed');
+      const pModeBtn = state.partnerMode === 'fixed' ? 'fixed' : (state.partnerMode === 'auto' ? 'auto' : 'hours');
+      const modeHoursBtn = document.getElementById('mode-hours');
+      if (modeHoursBtn) modeHoursBtn.classList.toggle('active', pModeBtn === 'hours');
+      document.getElementById('mode-auto').classList.toggle('active', pModeBtn === 'auto');
+      document.getElementById('mode-fixed').classList.toggle('active', pModeBtn === 'fixed');
+      const gWrap = document.getElementById('guarantee-shoot-wrap');
+      if (gWrap) gWrap.classList.toggle('hidden', pModeBtn === 'hours');
       const csMode = state.costShareMode === 'danil' ? 'danil' : 'proportional';
       const csProp = document.getElementById('cost-share-prop');
       const csDanil = document.getElementById('cost-share-danil');
       if (csProp) csProp.classList.toggle('active', csMode === 'proportional');
       if (csDanil) csDanil.classList.toggle('active', csMode === 'danil');
-      document.getElementById('fixed-slider-wrap').classList.toggle('hidden', state.partnerMode !== 'fixed');
+      document.getElementById('fixed-slider-wrap').classList.toggle('hidden', pModeBtn !== 'fixed');
       document.getElementById('fixed-partner-pct').value = state.fixedPartnerPct;
       document.getElementById('fixed-pct-readout').textContent = `${state.fixedPartnerPct}%`;
       document.getElementById('auto-share-hint').textContent = `${r.autoSharePct}%`;
@@ -3421,6 +3504,8 @@
         t.qty = Math.max(0, Number(e.target.value) || 0);
       } else if (e.target.classList.contains('rate-input')) {
         t.rate = Math.max(0, Number(e.target.value) || 0);
+      } else if (e.target.classList.contains('hours-input')) {
+        t.hours = Math.max(0, Number(e.target.value) || 0);
       }
 
       const row = e.target.closest('.task-row');
@@ -3485,6 +3570,10 @@
       }
     });
 
+    document.getElementById('mode-hours').addEventListener('click', () => {
+      state.partnerMode = 'hours';
+      updateUI();
+    });
     document.getElementById('mode-auto').addEventListener('click', () => {
       state.partnerMode = 'auto';
       updateUI();
@@ -3715,7 +3804,8 @@
         changes.push(`Бюджет: ${oldP} → ${newP}`);
       }
       if (prev.partnerMode !== next.partnerMode) {
-        changes.push(next.partnerMode === 'fixed' ? 'Режим: Фикс %' : 'Режим: По задачам');
+        const modeMap = { hours: 'Режим: По часам', auto: 'Режим: По ставкам', fixed: 'Режим: Фикс %' };
+        changes.push(modeMap[next.partnerMode] || 'Режим: По часам');
       }
       if (prev.costShareMode !== next.costShareMode) {
         changes.push(next.costShareMode === 'danil' ? 'Расходы: с Данила' : 'Расходы: по долям');
@@ -3747,6 +3837,8 @@
           taskChanges.push(`${nt.name}: ${pt.qty} → ${nt.qty}`);
         } else if (pt.rate !== nt.rate) {
           taskChanges.push(`${nt.name}: ${fmt(pt.rate)} → ${fmt(nt.rate)}`);
+        } else if (pt.hours !== nt.hours) {
+          taskChanges.push(`${nt.name}: ${pt.hours}ч → ${nt.hours}ч`);
         }
       }
       for (const pt of prev.tasks || []) {
@@ -3796,7 +3888,7 @@
           const tplById = Object.fromEntries(TASKS_TEMPLATE.map(t => [t.id, t]));
           state.tasks = state.tasks.map(t => {
             const tpl = !t.custom ? tplById[t.id] : null;
-            return tpl ? { ...t, group: tpl.group, name: tpl.name } : t;
+            return tpl ? { ...t, group: tpl.group, name: tpl.name, unit: tpl.unit } : t;
           });
           ensureClientsInitialized();
         }
@@ -3807,6 +3899,9 @@
         }
         if (state.costShareMode !== 'danil' && state.costShareMode !== 'proportional') {
           state.costShareMode = 'proportional';
+        }
+        if (state.partnerMode !== 'fixed' && state.partnerMode !== 'auto' && state.partnerMode !== 'hours') {
+          state.partnerMode = 'hours';
         }
         changelog = Array.isArray(data.log) ? data.log : [];
         lastSyncedSnapshot = cloneSyncState(state);
@@ -3821,7 +3916,7 @@
         isApplyingRemote = false;
       }
       if (migrated && opts.allowMigratePush) {
-        pushRemoteNow('Обновлены часы, ставки и учёт расходов');
+        pushRemoteNow('Равный партнёрский час, съёмка 6 500 ₽ (7 ч), Veo/Banana с перегенерациями');
       }
       return migrated;
     }
