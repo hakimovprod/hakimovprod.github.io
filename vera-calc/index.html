@@ -1377,19 +1377,19 @@
       <div class="presets-grid" id="presets-bar">
         <button type="button" data-preset="client1" class="preset-card">
           <span class="preset-title">Клиент 1 · Reels + ТГ</span>
-          <span class="preset-sub num" data-preset-price="client1">55 400 ₽ · 12 роликов</span>
+          <span class="preset-sub num" data-preset-price="client1">39 450 ₽ · 12 роликов</span>
         </button>
         <button type="button" data-preset="client2_op" class="preset-card">
           <span class="preset-title">Клиент 2 · С оператором</span>
-          <span class="preset-sub num" data-preset-price="client2_op">33 300 ₽ · 8 роликов</span>
+          <span class="preset-sub num" data-preset-price="client2_op">23 300 ₽ · 8 роликов</span>
         </button>
         <button type="button" data-preset="client2_self" class="preset-card">
           <span class="preset-title">Клиент 2 · Сама</span>
-          <span class="preset-sub num" data-preset-price="client2_self">27 500 ₽ · 8 роликов</span>
+          <span class="preset-sub num" data-preset-price="client2_self">16 800 ₽ · 8 роликов</span>
         </button>
         <button type="button" data-preset="pilot" class="preset-card">
           <span class="preset-title">Пилот · 2 недели</span>
-          <span class="preset-sub num" data-preset-price="pilot">12 100 ₽ · 4 ролика</span>
+          <span class="preset-sub num" data-preset-price="pilot">7 400 ₽ · 4 ролика</span>
         </button>
       </div>
     </header>
@@ -1444,7 +1444,7 @@
             </div>
             <div class="volume-footer">
               <span>Всего Reels: <strong id="vol-total-reels" class="num" style="color:var(--fg);">0</strong> шт.</span>
-              <span>Примерно клиенту: <strong id="vol-quote-price" class="num" style="color:var(--accent);">0 ₽</strong> (работы + расходы)</span>
+              <span>Примерно клиенту: <strong id="vol-quote-price" class="num" style="color:var(--accent);">0 ₽</strong> (по задачам)</span>
             </div>
           </div>
 
@@ -1716,48 +1716,60 @@
   <script>
     const TASKS_TEMPLATE = [
       // Группа 1: Стратегия и сценарии
-      { id: 'market', group: 'Стратегия и сценарии', name: 'Исследование рынка и конкурентов', unit: '1/мес', isQty: false, qty: 1, rate: 1500, hours: 1.5, owner: 'danil', active: true },
-      { id: 'brief', group: 'Стратегия и сценарии', name: 'Бриф с клиентом', unit: '1/мес', isQty: false, qty: 1, rate: 800, hours: 1.0, owner: 'danil', active: true },
+      { id: 'market', group: 'Стратегия и сценарии', name: 'Исследование рынка и конкурентов', unit: '1/мес', isQty: false, qty: 1, rate: 1000, hours: 1.5, owner: 'danil', active: true },
+      { id: 'brief', group: 'Стратегия и сценарии', name: 'Бриф с клиентом', unit: '1/мес', isQty: false, qty: 1, rate: 500, hours: 1.0, owner: 'danil', active: true },
       { id: 'brief_decode', group: 'Стратегия и сценарии', name: 'Расшифровка брифа (ИИ)', unit: '1/мес', isQty: false, qty: 1, rate: 200, hours: 0.25, owner: 'partner', active: true },
-      { id: 'trends', group: 'Стратегия и сценарии', name: 'Трендвочинг и разбор аутлаеров', unit: '1/мес', isQty: false, qty: 1, rate: 1800, hours: 1.5, owner: 'danil', active: true },
-      { id: 'ideas_reels', group: 'Стратегия и сценарии', name: 'Поиск и отсеивание идей для Reels', unit: 'шт', isQty: true, qty: 12, rate: 250, hours: 0.2, owner: 'danil', active: true },
-      { id: 'adapt_reels', group: 'Стратегия и сценарии', name: 'Адаптация идей под нишу', unit: 'шт', isQty: true, qty: 12, rate: 250, hours: 0.2, owner: 'danil', active: true },
-      { id: 'scripts', group: 'Стратегия и сценарии', name: 'Сценарии + фактчек', unit: 'шт', isQty: true, qty: 12, rate: 650, hours: 0.45, owner: 'danil', active: true },
+      { id: 'trends', group: 'Стратегия и сценарии', name: 'Трендвочинг и разбор аутлаеров', unit: '1/мес', isQty: false, qty: 1, rate: 1000, hours: 1.5, owner: 'danil', active: true },
+      { id: 'ideas_reels', group: 'Стратегия и сценарии', name: 'Поиск и отсеивание идей для Reels', unit: 'шт', isQty: true, qty: 12, rate: 100, hours: 0.2, owner: 'danil', active: true },
+      { id: 'adapt_reels', group: 'Стратегия и сценарии', name: 'Адаптация идей под нишу', unit: 'шт', isQty: true, qty: 12, rate: 100, hours: 0.2, owner: 'danil', active: true },
+      { id: 'scripts', group: 'Стратегия и сценарии', name: 'Сценарии + фактчек', unit: 'шт', isQty: true, qty: 12, rate: 350, hours: 0.45, owner: 'danil', active: true },
 
       // Группа 2: Съёмка
       { id: 'shoot_op', group: 'Съёмка', name: 'Съёмка оператором + сортировка', unit: 'съёмка', isQty: true, qty: 1, rate: 6500, hours: 4.0, owner: 'partner', active: true },
-      { id: 'shoot_tz', group: 'Съёмка', name: 'ТЗ на съёмку (с ИИ)', unit: 'съёмка', isQty: true, qty: 1, rate: 400, hours: 0.4, owner: 'danil', active: true },
-      { id: 'shoot_coord', group: 'Съёмка', name: 'Координация съёмки', unit: 'съёмка', isQty: true, qty: 1, rate: 600, hours: 1.0, owner: 'danil', active: false },
+      { id: 'shoot_tz', group: 'Съёмка', name: 'ТЗ на съёмку (с ИИ)', unit: 'съёмка', isQty: true, qty: 1, rate: 300, hours: 0.4, owner: 'danil', active: true },
+      { id: 'shoot_coord', group: 'Съёмка', name: 'Координация съёмки', unit: 'съёмка', isQty: true, qty: 1, rate: 500, hours: 1.0, owner: 'danil', active: false },
 
       // Группа 3: Монтаж и ИИ
-      { id: 'edit_base', group: 'Монтаж и ИИ', name: 'Монтаж Reels (базовый)', unit: 'шт', isQty: true, qty: 10, rate: 1500, hours: 1.5, owner: 'danil', active: true },
-      { id: 'edit_3d', group: 'Монтаж и ИИ', name: 'Сложный монтаж (3D / моушн)', unit: 'шт', isQty: true, qty: 2, rate: 2500, hours: 2.5, owner: 'danil', active: true },
-      { id: 'veo', group: 'Монтаж и ИИ', name: 'Генерация в Veo', unit: 'шт', isQty: true, qty: 3, rate: 400, hours: 0.4, owner: 'danil', active: true },
-      { id: 'banana', group: 'Монтаж и ИИ', name: 'Генерация в Nano Banana', unit: 'шт', isQty: true, qty: 4, rate: 250, hours: 0.25, owner: 'danil', active: true },
-      { id: 'edits', group: 'Монтаж и ИИ', name: 'Внесение правок', unit: 'ролик', isQty: true, qty: 12, rate: 350, hours: 0.35, owner: 'danil', active: true },
+      { id: 'edit_base', group: 'Монтаж и ИИ', name: 'Монтаж Reels (базовый)', unit: 'шт', isQty: true, qty: 10, rate: 900, hours: 1.5, owner: 'danil', active: true },
+      { id: 'edit_3d', group: 'Монтаж и ИИ', name: 'Сложный монтаж (3D / моушн)', unit: 'шт', isQty: true, qty: 2, rate: 1600, hours: 2.5, owner: 'danil', active: true },
+      { id: 'veo', group: 'Монтаж и ИИ', name: 'Генерация в Veo', unit: 'шт', isQty: true, qty: 3, rate: 300, hours: 0.4, owner: 'danil', active: true },
+      { id: 'banana', group: 'Монтаж и ИИ', name: 'Генерация в Nano Banana', unit: 'шт', isQty: true, qty: 4, rate: 200, hours: 0.25, owner: 'danil', active: true },
+      { id: 'edits', group: 'Монтаж и ИИ', name: 'Внесение правок', unit: 'ролик', isQty: true, qty: 12, rate: 150, hours: 0.35, owner: 'danil', active: true },
 
       // Группа 4: Telegram и карусели
-      { id: 'ideas_tg', group: 'Telegram и карусели', name: 'Идеи для постов и каруселей', unit: '1/мес', isQty: false, qty: 1, rate: 700, hours: 0.6, owner: 'split', active: true },
-      { id: 'posts_tg', group: 'Telegram и карусели', name: 'Посты в Telegram', unit: 'шт', isQty: true, qty: 12, rate: 250, hours: 0.25, owner: 'split', active: true },
-      { id: 'carousels', group: 'Telegram и карусели', name: 'Карусели (смыслы + дизайн)', unit: 'шт', isQty: true, qty: 4, rate: 600, hours: 0.7, owner: 'partner', active: true },
+      { id: 'ideas_tg', group: 'Telegram и карусели', name: 'Идеи для постов и каруселей', unit: '1/мес', isQty: false, qty: 1, rate: 500, hours: 0.6, owner: 'split', active: true },
+      { id: 'posts_tg', group: 'Telegram и карусели', name: 'Посты в Telegram', unit: 'шт', isQty: true, qty: 12, rate: 200, hours: 0.25, owner: 'split', active: true },
+      { id: 'carousels', group: 'Telegram и карусели', name: 'Карусели (смыслы + дизайн)', unit: 'шт', isQty: true, qty: 4, rate: 450, hours: 0.7, owner: 'partner', active: true },
 
       // Группа 5: Выкладка и аналитика
       { id: 'posting', group: 'Выкладка и аналитика', name: 'Выкладка (подписи, обложки, график)', unit: 'шт', isQty: true, qty: 12, rate: 100, hours: 0.1, owner: 'partner', active: true },
-      { id: 'analytics', group: 'Выкладка и аналитика', name: 'Аналитика рилсов и разбор', unit: '1/мес', isQty: false, qty: 1, rate: 1800, hours: 2.0, owner: 'danil', active: true },
+      { id: 'analytics', group: 'Выкладка и аналитика', name: 'Аналитика рилсов и разбор', unit: '1/мес', isQty: false, qty: 1, rate: 1000, hours: 2.0, owner: 'danil', active: true },
 
       // Группа 6: Доп. задачи
-      { id: 'pack_profile', group: 'Доп. задачи', name: 'Упаковка профиля и аудит воронки', unit: 'разово', isQty: false, qty: 1, rate: 2500, hours: 2.0, owner: 'danil', active: false },
-      { id: 'feed_covers', group: 'Доп. задачи', name: 'Визуал ленты и обложки', unit: '1/мес', isQty: false, qty: 1, rate: 800, hours: 0.8, owner: 'partner', active: true },
-      { id: 'crosspost', group: 'Доп. задачи', name: 'Кросспостинг в ВК / Shorts', unit: '1/мес', isQty: false, qty: 1, rate: 300, hours: 0.3, owner: 'partner', active: true },
-      { id: 'autofunnel', group: 'Доп. задачи', name: 'Автоворонка в Direct', unit: 'разово', isQty: false, qty: 1, rate: 3000, hours: 2.5, owner: 'danil', active: false },
-      { id: 'ab_hook', group: 'Доп. задачи', name: 'A/B-тест хуков / пробный рилс', unit: 'тест', isQty: true, qty: 1, rate: 1200, hours: 1.0, owner: 'danil', active: false },
-      { id: 'lead_lecture', group: 'Доп. задачи', name: 'Лекция под лид-магнит', unit: 'разово', isQty: false, qty: 1, rate: 8000, hours: 6.0, owner: 'split', active: false },
-      { id: 'calls', group: 'Доп. задачи', name: 'Еженедельные созвоны и трекер', unit: '1/мес', isQty: false, qty: 1, rate: 1000, hours: 1.0, owner: 'partner', active: false }
+      { id: 'pack_profile', group: 'Доп. задачи', name: 'Упаковка профиля и аудит воронки', unit: 'разово', isQty: false, qty: 1, rate: 2000, hours: 2.0, owner: 'danil', active: false },
+      { id: 'feed_covers', group: 'Доп. задачи', name: 'Визуал ленты и обложки', unit: '1/мес', isQty: false, qty: 1, rate: 500, hours: 0.8, owner: 'partner', active: true },
+      { id: 'crosspost', group: 'Доп. задачи', name: 'Кросспостинг в ВК / Shorts', unit: '1/мес', isQty: false, qty: 1, rate: 250, hours: 0.3, owner: 'partner', active: true },
+      { id: 'autofunnel', group: 'Доп. задачи', name: 'Автоворонка в Direct', unit: 'разово', isQty: false, qty: 1, rate: 2500, hours: 2.5, owner: 'danil', active: false },
+      { id: 'ab_hook', group: 'Доп. задачи', name: 'A/B-тест хуков / пробный рилс', unit: 'тест', isQty: true, qty: 1, rate: 1000, hours: 1.0, owner: 'danil', active: false },
+      { id: 'lead_lecture', group: 'Доп. задачи', name: 'Лекция под лид-магнит', unit: 'разово', isQty: false, qty: 1, rate: 6000, hours: 6.0, owner: 'split', active: false },
+      { id: 'calls', group: 'Доп. задачи', name: 'Еженедельные созвоны и трекер', unit: '1/мес', isQty: false, qty: 1, rate: 800, hours: 1.0, owner: 'partner', active: false }
     ];
 
     const STORAGE_KEY = 'reels_calc_v3';
+    const RATE_SCHEMA_VERSION = 2;
+    const OLD_RATES_V1 = {
+      market: 1500, brief: 800, brief_decode: 200, trends: 1800,
+      ideas_reels: 250, adapt_reels: 250, scripts: 650,
+      shoot_op: 6500, shoot_tz: 400, shoot_coord: 600,
+      edit_base: 1500, edit_3d: 2500, veo: 400, banana: 250, edits: 350,
+      ideas_tg: 700, posts_tg: 250, carousels: 600,
+      posting: 100, analytics: 1800,
+      pack_profile: 2500, feed_covers: 800, crosspost: 300,
+      autofunnel: 3000, ab_hook: 1200, lead_lecture: 8000, calls: 1000
+    };
 
     const state = {
+      rateSchemaVersion: RATE_SCHEMA_VERSION,
       activePreset: 'client1',
       ultraSplit: 3,
       tikhubUsd: 7,
@@ -1832,8 +1844,48 @@
 
     function getClientReelsCount(data) {
       const tasks = data?.tasks || [];
-      const t = tasks.find(x => (x.id === 'edit_std' || x.id === 'scripts' || x.id === 'ideas_reels') && x.active);
-      return t ? Number(t.qty || 0) : 0;
+      const activeQty = (id) => {
+        const t = tasks.find(x => x.id === id && x.active);
+        return t ? Number(t.qty || 0) : 0;
+      };
+      const editsTotal = activeQty('edit_base') + activeQty('edit_3d');
+      if (editsTotal > 0) return editsTotal;
+      return activeQty('scripts') || activeQty('ideas_reels');
+    }
+
+    function migrateTaskArrayRatesV2(tasks) {
+      if (!Array.isArray(tasks)) return false;
+      const tplById = Object.fromEntries(TASKS_TEMPLATE.map(t => [t.id, t]));
+      let changed = false;
+      for (const t of tasks) {
+        if (!t || t.custom) continue;
+        const tpl = tplById[t.id];
+        const oldRate = OLD_RATES_V1[t.id];
+        if (!tpl || oldRate === undefined) continue;
+        if (Number(t.rate) === oldRate && Number(t.rate) !== tpl.rate) {
+          t.rate = tpl.rate;
+          changed = true;
+        }
+      }
+      return changed;
+    }
+
+    function migrateStateRatesV2(st) {
+      if (!st || Number(st.rateSchemaVersion) >= RATE_SCHEMA_VERSION) return false;
+      let changed = migrateTaskArrayRatesV2(st.tasks);
+      if (Array.isArray(st.clients)) {
+        for (const c of st.clients) {
+          if (c && c.data && migrateTaskArrayRatesV2(c.data.tasks)) {
+            changed = true;
+          }
+        }
+      }
+      if (st.slots) {
+        if (st.slots.slot1 && migrateTaskArrayRatesV2(st.slots.slot1.tasks)) changed = true;
+        if (st.slots.slot2 && migrateTaskArrayRatesV2(st.slots.slot2.tasks)) changed = true;
+      }
+      st.rateSchemaVersion = RATE_SCHEMA_VERSION;
+      return changed;
     }
 
     const uiState = {
@@ -2144,11 +2196,13 @@
         const parsed = JSON.parse(raw);
         if (!parsed || !Array.isArray(parsed.tasks)) return false;
         Object.assign(state, parsed);
+        state.rateSchemaVersion = Number(parsed.rateSchemaVersion) || 1;
         const tplById = Object.fromEntries(TASKS_TEMPLATE.map(t => [t.id, t]));
         state.tasks = state.tasks.map(t => {
           const tpl = !t.custom ? tplById[t.id] : null;
           return tpl ? { ...t, group: tpl.group, name: tpl.name } : t;
         });
+        migrateStateRatesV2(state);
         return true;
       } catch {
         return false;
@@ -2358,7 +2412,7 @@
       document.getElementById('loss-warning').classList.toggle('hidden', r.teamProfitExact > 0);
 
       document.getElementById('kpi-client-price').textContent = fmt(r.clientPrice);
-      const quotePrice = round500(r.retailPrice + r.totalCost);
+      const quotePrice = round500(r.retailPrice);
       const quoteEl = document.getElementById('kpi-quote-price');
       if (quoteEl) quoteEl.textContent = fmt(quotePrice);
       const volQuoteEl = document.getElementById('vol-quote-price');
@@ -2629,7 +2683,7 @@
 
     document.getElementById('btn-apply-quote').addEventListener('click', () => {
       const r = calculate(state);
-      state.customClientPrice = round500(r.retailPrice + r.totalCost);
+      state.customClientPrice = round500(r.retailPrice);
       updateUI();
       saveState();
     });
@@ -2943,6 +2997,7 @@
 
     function cloneSyncState(st) {
       return {
+        rateSchemaVersion: st.rateSchemaVersion || RATE_SCHEMA_VERSION,
         activePreset: st.activePreset,
         activeClientId: st.activeClientId,
         clients: JSON.parse(JSON.stringify(st.clients || [])),
@@ -3059,17 +3114,20 @@
       return changes.length ? changes.slice(0, 2).join('; ') : 'Обновление расчёта';
     }
 
-    function applyRemotePayload(data) {
-      if (!data || !data.state || !Array.isArray(data.state.tasks)) return;
+    function applyRemotePayload(data, opts = {}) {
+      if (!data || !data.state || !Array.isArray(data.state.tasks)) return false;
+      let migrated = false;
       isApplyingRemote = true;
       try {
         Object.assign(state, data.state);
+        state.rateSchemaVersion = Number(data.state.rateSchemaVersion) || 1;
         const tplById = Object.fromEntries(TASKS_TEMPLATE.map(t => [t.id, t]));
         state.tasks = state.tasks.map(t => {
           const tpl = !t.custom ? tplById[t.id] : null;
           return tpl ? { ...t, group: tpl.group, name: tpl.name } : t;
         });
         ensureClientsInitialized();
+        migrated = migrateStateRatesV2(state);
         changelog = Array.isArray(data.log) ? data.log : [];
         lastSyncedSnapshot = cloneSyncState(state);
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
@@ -3079,6 +3137,10 @@
       } finally {
         isApplyingRemote = false;
       }
+      if (migrated && opts.allowMigratePush) {
+        pushRemoteNow('Обновлены базовые ставки под рынок');
+      }
+      return migrated;
     }
 
     async function pushRemoteNow(customText) {
@@ -3132,9 +3194,11 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const initial = await res.json();
         if (initial && initial.state) {
-          applyRemotePayload(initial);
-          const who = initial.updatedBy ? ` (${initial.updatedBy})` : '';
-          setSyncStatus('live', 'Live' + who);
+          const migrated = applyRemotePayload(initial, { allowMigratePush: true });
+          if (!migrated) {
+            const who = initial.updatedBy ? ` (${initial.updatedBy})` : '';
+            setSyncStatus('live', 'Live' + who);
+          }
         } else {
           await pushRemoteNow('Создал комнату');
         }
