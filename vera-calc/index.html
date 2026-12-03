@@ -148,10 +148,10 @@
       flex-wrap: wrap;
     }
 
-    /* Пресеты */
+    /* Пресеты / Клиенты */
     .presets-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
       gap: 10px;
     }
 
@@ -168,6 +168,83 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
+      position: relative;
+    }
+
+    .preset-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .preset-actions {
+      display: inline-flex;
+      gap: 2px;
+      opacity: 0.55;
+      flex-shrink: 0;
+    }
+
+    .preset-card:hover .preset-actions,
+    .preset-card.active .preset-actions {
+      opacity: 1;
+    }
+
+    .preset-icon-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 1px 4px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+
+    .preset-icon-btn:hover {
+      background: var(--surface-hover);
+      color: var(--fg);
+    }
+
+    .preset-add {
+      border-style: dashed;
+      background: transparent;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      min-height: 62px;
+    }
+
+    .preset-add:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .client-name-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .client-name-input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--fg);
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+    }
+
+    .client-name-input:focus {
+      outline: none;
+      border-color: var(--accent);
     }
 
     .preset-card:hover {
@@ -1403,6 +1480,12 @@
         </div>
 
         <div class="card summary-card">
+          <!-- Блок 0: Название клиента -->
+          <div class="client-name-row">
+            <label for="active-client-name" class="card-sub">Клиент</label>
+            <input id="active-client-name" type="text" class="client-name-input" placeholder="Название клиента" />
+          </div>
+
           <!-- Блок 1: Цена клиенту -->
           <div>
             <div class="card-sub">Цена клиенту</div>
@@ -1562,8 +1645,73 @@
       fixedPartnerPct: 30,
       guaranteeShootMin: true,
       tasks: JSON.parse(JSON.stringify(TASKS_TEMPLATE)),
-      slots: { slot1: null, slot2: null }
+      slots: { slot1: null, slot2: null },
+      activeClientId: 'client1',
+      clients: []
     };
+
+    const CLIENT_FIELDS = [
+      'activePreset', 'ultraSplit', 'tikhubUsd', 'usdRate', 'otherCost',
+      'customClientPrice', 'partnerMode', 'fixedPartnerPct', 'guaranteeShootMin', 'tasks'
+    ];
+
+    function extractClientData(st = state) {
+      const out = {};
+      for (const k of CLIENT_FIELDS) {
+        out[k] = k === 'tasks' ? JSON.parse(JSON.stringify(st.tasks || [])) : st[k];
+      }
+      return out;
+    }
+
+    function applyClientData(data, targetState = state) {
+      if (!data) return;
+      const tplById = Object.fromEntries(TASKS_TEMPLATE.map(t => [t.id, t]));
+      for (const k of CLIENT_FIELDS) {
+        if (k === 'tasks' && Array.isArray(data.tasks)) {
+          targetState.tasks = JSON.parse(JSON.stringify(data.tasks)).map(t => {
+            const tpl = !t.custom ? tplById[t.id] : null;
+            return tpl ? { ...t, group: tpl.group, name: tpl.name } : t;
+          });
+        } else if (data[k] !== undefined) {
+          targetState[k] = data[k];
+        }
+      }
+    }
+
+    function ensureClientsInitialized() {
+      if (Array.isArray(state.clients) && state.clients.length > 0) {
+        if (!state.clients.some(c => c.id === state.activeClientId)) {
+          state.activeClientId = state.clients[0].id;
+        }
+        return;
+      }
+      const defs = [
+        { id: 'client1', name: 'Клиент 1 · Reels + ТГ' },
+        { id: 'client2_op', name: 'Клиент 2 · С оператором' },
+        { id: 'client2_self', name: 'Клиент 2 · Сама' },
+        { id: 'pilot', name: 'Пилот · 2 недели' }
+      ];
+      state.clients = defs.map(d => {
+        const tmp = extractClientData(state);
+        applyPreset(d.id, tmp);
+        return { id: d.id, name: d.name, data: extractClientData(tmp) };
+      });
+      state.activeClientId = state.activePreset || 'client1';
+    }
+
+    function syncActiveClientData() {
+      ensureClientsInitialized();
+      const active = state.clients.find(c => c.id === state.activeClientId);
+      if (active) {
+        active.data = extractClientData(state);
+      }
+    }
+
+    function getClientReelsCount(data) {
+      const tasks = data?.tasks || [];
+      const t = tasks.find(x => (x.id === 'edit_std' || x.id === 'scripts' || x.id === 'ideas_reels') && x.active);
+      return t ? Number(t.qty || 0) : 0;
+    }
 
     const uiState = {
       activeTab: 'tasks',
@@ -1721,24 +1869,37 @@
       };
     }
 
+    function renderPresetsBar() {
+      ensureClientsInitialized();
+      const bar = document.getElementById('presets-bar');
+      if (!bar) return;
+      const canDelete = state.clients.length > 1;
+      const cardsHtml = state.clients.map(c => {
+        const isActive = c.id === state.activeClientId;
+        const data = isActive ? state : (c.data || state);
+        const r = calculate(data);
+        const reels = getClientReelsCount(data);
+        const subText = reels > 0 ? `${fmt(r.clientPrice)} · ${reels} рол.` : fmt(r.clientPrice);
+        return `<div class="preset-card${isActive ? ' active' : ''}" data-client-id="${escapeHtml(c.id)}" role="button" tabindex="0">
+          <div class="preset-head">
+            <span class="preset-title">${escapeHtml(c.name || 'Без названия')}</span>
+            <span class="preset-actions">
+              <button type="button" class="preset-icon-btn" data-action="rename" data-client-id="${escapeHtml(c.id)}" title="Переименовать">✎</button>
+              ${canDelete ? `<button type="button" class="preset-icon-btn" data-action="delete" data-client-id="${escapeHtml(c.id)}" title="Удалить">×</button>` : ''}
+            </span>
+          </div>
+          <span class="preset-sub num">${subText}</span>
+        </div>`;
+      }).join('');
+      const addHtml = `<button type="button" id="btn-add-client" class="preset-card preset-add">
+        <span class="preset-title">+ Новый клиент</span>
+        <span class="preset-sub">Создать расчёт</span>
+      </button>`;
+      bar.innerHTML = cardsHtml + addHtml;
+    }
+
     function updatePresetSubtitles() {
-      const reelsLabel = {
-        client1: '12 роликов',
-        client2_op: '8 роликов',
-        client2_self: '8 роликов',
-        pilot: '4 ролика'
-      };
-      document.querySelectorAll('[data-preset-price]').forEach(el => {
-        const key = el.dataset.presetPrice;
-        const tmp = {
-          ultraSplit: 3, tikhubUsd: 7, usdRate: state.usdRate, otherCost: 300,
-          partnerMode: 'auto', fixedPartnerPct: 30,
-          guaranteeShootMin: true, tasks: []
-        };
-        applyPreset(key, tmp);
-        const r = calculate(tmp);
-        el.textContent = `${fmt(r.clientPrice)} · ${reelsLabel[key] || ''}`;
-      });
+      renderPresetsBar();
     }
 
     function buildOfferText() {
@@ -1844,6 +2005,7 @@
     }
 
     function saveState() {
+      syncActiveClientData();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch {}
@@ -2063,9 +2225,12 @@
     function updateUI() {
       const r = calculate(state);
 
-      document.querySelectorAll('.preset-card').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.preset === state.activePreset);
-      });
+      const clientNameInput = document.getElementById('active-client-name');
+      if (clientNameInput && document.activeElement !== clientNameInput) {
+        ensureClientsInitialized();
+        const activeClient = state.clients.find(c => c.id === state.activeClientId);
+        clientNameInput.value = activeClient ? activeClient.name : '';
+      }
 
       document.getElementById('loss-warning').classList.toggle('hidden', r.teamProfitExact > 0);
 
@@ -2180,12 +2345,95 @@
 
     document.getElementById('btn-goto-costs').addEventListener('click', () => switchTab('costs'));
 
-    document.getElementById('presets-bar').addEventListener('click', (e) => {
-      const btn = e.target.closest('.preset-card');
-      if (!btn) return;
-      applyPreset(btn.dataset.preset);
+    function selectClient(clientId) {
+      ensureClientsInitialized();
+      if (clientId === state.activeClientId) return;
+      syncActiveClientData();
+      const target = state.clients.find(c => c.id === clientId);
+      if (!target) return;
+      state.activeClientId = target.id;
+      applyClientData(target.data, state);
       renderTasks();
       updateUI();
+      saveState();
+    }
+
+    function createNewClient() {
+      ensureClientsInitialized();
+      const rawName = prompt('Название нового клиента:', `Клиент ${state.clients.length + 1}`);
+      if (rawName === null) return;
+      const name = rawName.trim() || `Клиент ${state.clients.length + 1}`;
+      syncActiveClientData();
+      const newId = 'c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+      const tmp = extractClientData(state);
+      applyPreset('client1', tmp);
+      const newClient = { id: newId, name, data: extractClientData(tmp) };
+      state.clients.push(newClient);
+      state.activeClientId = newId;
+      applyClientData(newClient.data, state);
+      renderTasks();
+      updateUI();
+      saveState();
+    }
+
+    function renameClient(clientId, newName) {
+      ensureClientsInitialized();
+      const target = state.clients.find(c => c.id === clientId);
+      if (!target) return;
+      const cleaned = String(newName || '').trim();
+      if (!cleaned) return;
+      target.name = cleaned;
+      updateUI();
+      saveState();
+    }
+
+    function deleteClient(clientId) {
+      ensureClientsInitialized();
+      if (state.clients.length <= 1) return;
+      const target = state.clients.find(c => c.id === clientId);
+      if (!target) return;
+      if (!confirm(`Удалить клиента «${target.name}»?`)) return;
+      state.clients = state.clients.filter(c => c.id !== clientId);
+      if (state.activeClientId === clientId) {
+        state.activeClientId = state.clients[0].id;
+        applyClientData(state.clients[0].data, state);
+        renderTasks();
+      }
+      updateUI();
+      saveState();
+    }
+
+    document.getElementById('presets-bar').addEventListener('click', (e) => {
+      if (e.target.closest('#btn-add-client')) {
+        createNewClient();
+        return;
+      }
+      const actionBtn = e.target.closest('[data-action]');
+      if (actionBtn) {
+        e.stopPropagation();
+        const cid = actionBtn.dataset.clientId;
+        if (actionBtn.dataset.action === 'rename') {
+          const cur = state.clients.find(c => c.id === cid);
+          const next = prompt('Новое имя клиента:', cur ? cur.name : '');
+          if (next !== null) renameClient(cid, next);
+        } else if (actionBtn.dataset.action === 'delete') {
+          deleteClient(cid);
+        }
+        return;
+      }
+      const card = e.target.closest('.preset-card[data-client-id]');
+      if (card) {
+        selectClient(card.dataset.clientId);
+      }
+    });
+
+    document.getElementById('active-client-name').addEventListener('input', (e) => {
+      ensureClientsInitialized();
+      const active = state.clients.find(c => c.id === state.activeClientId);
+      if (!active) return;
+      active.name = e.target.value;
+      renderPresetsBar();
+      saveState();
     });
 
     document.getElementById('btn-reset-preset').addEventListener('click', () => {
@@ -2498,6 +2746,8 @@
     function cloneSyncState(st) {
       return {
         activePreset: st.activePreset,
+        activeClientId: st.activeClientId,
+        clients: JSON.parse(JSON.stringify(st.clients || [])),
         ultraSplit: st.ultraSplit,
         tikhubUsd: st.tikhubUsd,
         usdRate: st.usdRate,
@@ -2545,6 +2795,19 @@
     function describeStateDiff(prev, next) {
       if (!prev) return 'Открыл расчёт';
       const changes = [];
+      const prevClients = Object.fromEntries((prev.clients || []).map(c => [c.id, c]));
+      const nextClients = Object.fromEntries((next.clients || []).map(c => [c.id, c]));
+      for (const nc of next.clients || []) {
+        if (!prevClients[nc.id]) changes.push(`+ Клиент «${nc.name}»`);
+        else if (prevClients[nc.id].name !== nc.name) changes.push(`Клиент: «${prevClients[nc.id].name}» → «${nc.name}»`);
+      }
+      for (const pc of prev.clients || []) {
+        if (!nextClients[pc.id]) changes.push(`− Клиент «${pc.name}»`);
+      }
+      if (prev.activeClientId !== next.activeClientId && nextClients[next.activeClientId]) {
+        changes.push(`Открыл «${nextClients[next.activeClientId].name}»`);
+        return changes.slice(0, 2).join('; ');
+      }
       if (prev.activePreset !== next.activePreset) {
         changes.push('Пресет «' + (PRESET_NAMES[next.activePreset] || next.activePreset) + '»');
       }
@@ -2608,6 +2871,7 @@
           const tpl = !t.custom ? tplById[t.id] : null;
           return tpl ? { ...t, group: tpl.group, name: tpl.name } : t;
         });
+        ensureClientsInitialized();
         changelog = Array.isArray(data.log) ? data.log : [];
         lastSyncedSnapshot = cloneSyncState(state);
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
@@ -2754,6 +3018,7 @@
     } else if (!loadState()) {
       applyPreset('client1');
     }
+    ensureClientsInitialized();
     lastSyncedSnapshot = cloneSyncState(state);
     renderTasks();
     updateUI();
