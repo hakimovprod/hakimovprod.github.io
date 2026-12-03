@@ -1560,19 +1560,19 @@
 
       const totalCost = ultraCost + tikhubCost + otherCost;
       const teamProfitExact = clientPrice - totalCost;
-      const teamProfit = Math.round(teamProfitExact);
+      const teamProfit = teamProfitExact > 0 ? round500(teamProfitExact) : Math.round(teamProfitExact);
 
       const autoShare = tasksRetail > 0 ? partnerTasksSum / tasksRetail : 0;
 
       let basePartnerMoney = 0;
       if (st.partnerMode === 'fixed') {
-        basePartnerMoney = teamProfit > 0 ? Math.round(teamProfitExact * (st.fixedPartnerPct / 100)) : 0;
+        basePartnerMoney = teamProfit > 0 ? round500(teamProfitExact * (st.fixedPartnerPct / 100)) : 0;
       } else {
-        basePartnerMoney = Math.round(partnerTasksSum);
+        basePartnerMoney = round500(partnerTasksSum);
       }
 
       if (st.guaranteeShootMin && shootFloor > 0 && teamProfit > 0) {
-        basePartnerMoney = Math.min(teamProfit, Math.max(basePartnerMoney, Math.round(shootFloor)));
+        basePartnerMoney = Math.min(teamProfit, Math.max(basePartnerMoney, round500(shootFloor)));
       }
 
       const partnerMoney = teamProfit > 0 ? Math.min(teamProfit, Math.max(0, basePartnerMoney)) : 0;
