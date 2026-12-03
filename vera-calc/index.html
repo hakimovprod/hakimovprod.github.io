@@ -1225,7 +1225,7 @@
     .volume-head {
       display: flex;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       flex-wrap: wrap;
       gap: 6px;
     }
@@ -1377,15 +1377,15 @@
       <div class="presets-grid" id="presets-bar">
         <button type="button" data-preset="client1" class="preset-card">
           <span class="preset-title">Клиент 1 · Reels + ТГ</span>
-          <span class="preset-sub num" data-preset-price="client1">39 450 ₽ · 12 роликов</span>
+          <span class="preset-sub num" data-preset-price="client1">38 450 ₽ · 12 роликов</span>
         </button>
         <button type="button" data-preset="client2_op" class="preset-card">
           <span class="preset-title">Клиент 2 · С оператором</span>
-          <span class="preset-sub num" data-preset-price="client2_op">23 300 ₽ · 8 роликов</span>
+          <span class="preset-sub num" data-preset-price="client2_op">22 300 ₽ · 8 роликов</span>
         </button>
         <button type="button" data-preset="client2_self" class="preset-card">
           <span class="preset-title">Клиент 2 · Сама</span>
-          <span class="preset-sub num" data-preset-price="client2_self">16 800 ₽ · 8 роликов</span>
+          <span class="preset-sub num" data-preset-price="client2_self">15 800 ₽ · 8 роликов</span>
         </button>
         <button type="button" data-preset="pilot" class="preset-card">
           <span class="preset-title">Пилот · 2 недели</span>
@@ -1417,8 +1417,14 @@
         <section id="panel-tasks" class="main-col">
           <div class="volume-card">
             <div class="volume-head">
-              <span class="volume-title">Объём под клиента</span>
-              <span class="card-sub">Меняет количество в задачах и считает ориентир цены</span>
+              <div>
+                <span class="volume-title">Объём под клиента</span>
+                <span id="month-mode-hint" class="card-sub" style="margin-left:8px;">Месяц 1: бриф и рынок вместо аналитики</span>
+              </div>
+              <div class="seg-group" role="group" aria-label="Месяц работы">
+                <button type="button" id="month-m1" class="seg-btn active">Месяц 1 · старт</button>
+                <button type="button" id="month-m2" class="seg-btn">Месяц 2+ · ретейнер</button>
+              </div>
             </div>
             <div class="volume-grid">
               <div class="volume-field">
@@ -1743,14 +1749,14 @@
 
       // Группа 5: Выкладка и аналитика
       { id: 'posting', group: 'Выкладка и аналитика', name: 'Выкладка (подписи, обложки, график)', unit: 'шт', isQty: true, qty: 12, rate: 100, hours: 0.1, owner: 'partner', active: true },
-      { id: 'analytics', group: 'Выкладка и аналитика', name: 'Аналитика рилсов и разбор', unit: '1/мес', isQty: false, qty: 1, rate: 1000, hours: 2.0, owner: 'danil', active: true },
+      { id: 'analytics', group: 'Выкладка и аналитика', name: 'Аналитика рилсов и разбор', unit: '1/мес', isQty: false, qty: 1, rate: 1000, hours: 2.0, owner: 'danil', active: false },
 
       // Группа 6: Доп. задачи
       { id: 'pack_profile', group: 'Доп. задачи', name: 'Упаковка профиля и аудит воронки', unit: 'разово', isQty: false, qty: 1, rate: 2000, hours: 2.0, owner: 'danil', active: false },
       { id: 'feed_covers', group: 'Доп. задачи', name: 'Визуал ленты и обложки', unit: '1/мес', isQty: false, qty: 1, rate: 500, hours: 0.8, owner: 'partner', active: true },
       { id: 'crosspost', group: 'Доп. задачи', name: 'Кросспостинг в ВК / Shorts', unit: '1/мес', isQty: false, qty: 1, rate: 250, hours: 0.3, owner: 'partner', active: true },
       { id: 'autofunnel', group: 'Доп. задачи', name: 'Автоворонка в Direct', unit: 'разово', isQty: false, qty: 1, rate: 2500, hours: 2.5, owner: 'danil', active: false },
-      { id: 'ab_hook', group: 'Доп. задачи', name: 'A/B-тест хуков / пробный рилс', unit: 'тест', isQty: true, qty: 1, rate: 1000, hours: 1.0, owner: 'danil', active: false },
+      { id: 'ab_hook', group: 'Доп. задачи', name: 'A/B-тест хуков и корректировка', unit: 'тест', isQty: true, qty: 1, rate: 1000, hours: 1.0, owner: 'danil', active: false },
       { id: 'lead_lecture', group: 'Доп. задачи', name: 'Лекция под лид-магнит', unit: 'разово', isQty: false, qty: 1, rate: 6000, hours: 6.0, owner: 'split', active: false },
       { id: 'calls', group: 'Доп. задачи', name: 'Еженедельные созвоны и трекер', unit: '1/мес', isQty: false, qty: 1, rate: 800, hours: 1.0, owner: 'partner', active: false }
     ];
@@ -1770,6 +1776,7 @@
 
     const state = {
       rateSchemaVersion: RATE_SCHEMA_VERSION,
+      monthMode: 'm1',
       activePreset: 'client1',
       ultraSplit: 3,
       tikhubUsd: 7,
@@ -1786,9 +1793,15 @@
     };
 
     const CLIENT_FIELDS = [
-      'activePreset', 'ultraSplit', 'tikhubUsd', 'usdRate', 'otherCost',
+      'activePreset', 'monthMode', 'ultraSplit', 'tikhubUsd', 'usdRate', 'otherCost',
       'customClientPrice', 'partnerMode', 'fixedPartnerPct', 'guaranteeShootMin', 'tasks'
     ];
+
+    function inferMonthMode(tasks) {
+      if (!Array.isArray(tasks)) return 'm1';
+      const hasStart = tasks.some(t => t && t.active && (t.id === 'brief' || t.id === 'market'));
+      return hasStart ? 'm1' : 'm2';
+    }
 
     function extractClientData(st = state) {
       const out = {};
@@ -1810,6 +1823,9 @@
         } else if (data[k] !== undefined) {
           targetState[k] = data[k];
         }
+      }
+      if (targetState.monthMode !== 'm1' && targetState.monthMode !== 'm2') {
+        targetState.monthMode = inferMonthMode(targetState.tasks);
       }
     }
 
@@ -1904,6 +1920,7 @@
 
     function applyPreset(name, targetState = state) {
       targetState.activePreset = name;
+      targetState.monthMode = 'm1';
       targetState.customClientPrice = null;
       targetState.tasks = JSON.parse(JSON.stringify(TASKS_TEMPLATE));
       let byId = Object.fromEntries(targetState.tasks.map(t => [t.id, t]));
@@ -2093,6 +2110,7 @@
     function encodeShareState(st = state) {
       const payload = {
         p: st.activePreset,
+        mm: st.monthMode === 'm2' ? 'm2' : 'm1',
         u: st.ultraSplit,
         tu: st.tikhubUsd,
         ur: st.usdRate,
@@ -2164,6 +2182,7 @@
 
         return {
           activePreset: payload.p || 'client1',
+          monthMode: payload.mm === 'm2' ? 'm2' : (payload.mm === 'm1' ? 'm1' : inferMonthMode(baseTasks)),
           ultraSplit: Number(payload.u) || 0,
           tikhubUsd: Number(payload.tu) || 0,
           usdRate: Number(payload.ur) || 100,
@@ -2203,6 +2222,16 @@
           return tpl ? { ...t, group: tpl.group, name: tpl.name } : t;
         });
         migrateStateRatesV2(state);
+        if (state.monthMode !== 'm1' && state.monthMode !== 'm2') {
+          state.monthMode = inferMonthMode(state.tasks);
+        }
+        if (Array.isArray(state.clients)) {
+          for (const c of state.clients) {
+            if (c && c.data && c.data.monthMode !== 'm1' && c.data.monthMode !== 'm2') {
+              c.data.monthMode = inferMonthMode(c.data.tasks);
+            }
+          }
+        }
         return true;
       } catch {
         return false;
@@ -2418,6 +2447,18 @@
       const volQuoteEl = document.getElementById('vol-quote-price');
       if (volQuoteEl) volQuoteEl.textContent = fmt(quotePrice);
       syncVolumeUI();
+
+      const mMode = state.monthMode === 'm2' ? 'm2' : 'm1';
+      const m1Btn = document.getElementById('month-m1');
+      const m2Btn = document.getElementById('month-m2');
+      const mHint = document.getElementById('month-mode-hint');
+      if (m1Btn) m1Btn.classList.toggle('active', mMode === 'm1');
+      if (m2Btn) m2Btn.classList.toggle('active', mMode === 'm2');
+      if (mHint) {
+        mHint.textContent = mMode === 'm2'
+          ? 'Месяц 2+: аналитика и A/B-тест вместо брифа и рынка'
+          : 'Месяц 1: бриф и рынок вместо аналитики';
+      }
 
       const costPct = r.clientPrice > 0 ? Math.round((r.totalCost / r.clientPrice) * 100) : 0;
       document.getElementById('kpi-cost').textContent = `${fmt(r.totalCost)} (${costPct}%) →`;
@@ -2680,6 +2721,34 @@
     document.getElementById('vol-shoots').addEventListener('input', () => applyVolumeInputs('shoots'));
     document.getElementById('vol-posts').addEventListener('input', () => applyVolumeInputs('posts'));
     document.getElementById('vol-carousels').addEventListener('input', () => applyVolumeInputs('carousels'));
+
+    function setMonthMode(mode) {
+      const nextMode = mode === 'm2' ? 'm2' : 'm1';
+      state.monthMode = nextMode;
+      const byId = Object.fromEntries(state.tasks.map(t => [t.id, t]));
+      const setActive = (id, val) => { if (byId[id]) byId[id].active = val; };
+      if (nextMode === 'm1') {
+        setActive('market', true);
+        setActive('brief', true);
+        setActive('brief_decode', true);
+        setActive('analytics', false);
+        setActive('ab_hook', false);
+      } else {
+        setActive('market', false);
+        setActive('brief', false);
+        setActive('brief_decode', false);
+        setActive('analytics', true);
+        if (byId.ab_hook) {
+          byId.ab_hook.active = true;
+          if (!Number(byId.ab_hook.qty)) byId.ab_hook.qty = 1;
+        }
+      }
+      renderTasks();
+      updateUI();
+    }
+
+    document.getElementById('month-m1').addEventListener('click', () => setMonthMode('m1'));
+    document.getElementById('month-m2').addEventListener('click', () => setMonthMode('m2'));
 
     document.getElementById('btn-apply-quote').addEventListener('click', () => {
       const r = calculate(state);
@@ -2998,6 +3067,7 @@
     function cloneSyncState(st) {
       return {
         rateSchemaVersion: st.rateSchemaVersion || RATE_SCHEMA_VERSION,
+        monthMode: st.monthMode || 'm1',
         activePreset: st.activePreset,
         activeClientId: st.activeClientId,
         clients: JSON.parse(JSON.stringify(st.clients || [])),
@@ -3064,6 +3134,9 @@
       if (prev.activePreset !== next.activePreset) {
         changes.push('Пресет «' + (PRESET_NAMES[next.activePreset] || next.activePreset) + '»');
       }
+      if (prev.monthMode && next.monthMode && prev.monthMode !== next.monthMode) {
+        changes.push(next.monthMode === 'm2' ? 'Месяц 2+ (ретейнер)' : 'Месяц 1 (старт)');
+      }
       if (prev.customClientPrice !== next.customClientPrice) {
         const oldP = prev.customClientPrice > 0 ? fmt(prev.customClientPrice) : 'авто';
         const newP = next.customClientPrice > 0 ? fmt(next.customClientPrice) : 'авто';
@@ -3128,6 +3201,16 @@
         });
         ensureClientsInitialized();
         migrated = migrateStateRatesV2(state);
+        if (state.monthMode !== 'm1' && state.monthMode !== 'm2') {
+          state.monthMode = inferMonthMode(state.tasks);
+        }
+        if (Array.isArray(state.clients)) {
+          for (const c of state.clients) {
+            if (c && c.data && c.data.monthMode !== 'm1' && c.data.monthMode !== 'm2') {
+              c.data.monthMode = inferMonthMode(c.data.tasks);
+            }
+          }
+        }
         changelog = Array.isArray(data.log) ? data.log : [];
         lastSyncedSnapshot = cloneSyncState(state);
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
