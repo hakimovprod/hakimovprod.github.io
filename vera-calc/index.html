@@ -1210,6 +1210,91 @@
       flex-shrink: 0;
     }
 
+    /* Объём для клиента */
+    .volume-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .volume-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .volume-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    .volume-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .volume-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .volume-field label {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .volume-field input {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--fg);
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+    }
+
+    .volume-field input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .volume-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .quote-hint-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
     /* Адаптив */
     @media (max-width: 1040px) {
       .workspace {
@@ -1224,6 +1309,7 @@
     @media (max-width: 760px) {
       .app-shell { padding: 14px 14px 40px; gap: 16px; }
       .presets-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .volume-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .cost-grid { grid-template-columns: 1fr; }
       .task-row {
         display: flex;
@@ -1329,6 +1415,39 @@
 
         <!-- Вкладка 1: Задачи -->
         <section id="panel-tasks" class="main-col">
+          <div class="volume-card">
+            <div class="volume-head">
+              <span class="volume-title">Объём под клиента</span>
+              <span class="card-sub">Меняет количество в задачах и считает ориентир цены</span>
+            </div>
+            <div class="volume-grid">
+              <div class="volume-field">
+                <label for="vol-reels-base">Reels (база)</label>
+                <input id="vol-reels-base" type="number" min="0" step="1" class="num" />
+              </div>
+              <div class="volume-field">
+                <label for="vol-reels-3d">Reels (3D)</label>
+                <input id="vol-reels-3d" type="number" min="0" step="1" class="num" />
+              </div>
+              <div class="volume-field">
+                <label for="vol-shoots">Съёмки</label>
+                <input id="vol-shoots" type="number" min="0" step="1" class="num" />
+              </div>
+              <div class="volume-field">
+                <label for="vol-posts">Посты ТГ</label>
+                <input id="vol-posts" type="number" min="0" step="1" class="num" />
+              </div>
+              <div class="volume-field">
+                <label for="vol-carousels">Карусели</label>
+                <input id="vol-carousels" type="number" min="0" step="1" class="num" />
+              </div>
+            </div>
+            <div class="volume-footer">
+              <span>Всего Reels: <strong id="vol-total-reels" class="num" style="color:var(--fg);">0</strong> шт.</span>
+              <span>Примерно клиенту: <strong id="vol-quote-price" class="num" style="color:var(--accent);">0 ₽</strong> (работы + расходы)</span>
+            </div>
+          </div>
+
           <div class="tasks-toolbar">
             <div class="toolbar-left">
               <div class="seg-group">
@@ -1491,6 +1610,10 @@
             <div class="card-sub">Цена клиенту</div>
             <div class="hero-price-row">
               <span id="kpi-client-price" class="hero-price num">0 ₽</span>
+            </div>
+            <div class="quote-hint-row">
+              <span>Ориентир: <strong id="kpi-quote-price" class="num" style="color:var(--fg);">0 ₽</strong></span>
+              <button id="btn-apply-quote" type="button" class="btn btn-sm btn-subtle">Поставить</button>
             </div>
           </div>
 
@@ -2235,6 +2358,12 @@
       document.getElementById('loss-warning').classList.toggle('hidden', r.teamProfitExact > 0);
 
       document.getElementById('kpi-client-price').textContent = fmt(r.clientPrice);
+      const quotePrice = round500(r.retailPrice + r.totalCost);
+      const quoteEl = document.getElementById('kpi-quote-price');
+      if (quoteEl) quoteEl.textContent = fmt(quotePrice);
+      const volQuoteEl = document.getElementById('vol-quote-price');
+      if (volQuoteEl) volQuoteEl.textContent = fmt(quotePrice);
+      syncVolumeUI();
 
       const costPct = r.clientPrice > 0 ? Math.round((r.totalCost / r.clientPrice) * 100) : 0;
       document.getElementById('kpi-cost').textContent = `${fmt(r.totalCost)} (${costPct}%) →`;
@@ -2433,6 +2562,75 @@
       if (!active) return;
       active.name = e.target.value;
       renderPresetsBar();
+      saveState();
+    });
+
+    function syncVolumeUI() {
+      const byId = Object.fromEntries(state.tasks.map(t => [t.id, t]));
+      const activeQty = (id) => (byId[id] && byId[id].active) ? Number(byId[id].qty || 0) : 0;
+      const setVal = (elId, val) => {
+        const el = document.getElementById(elId);
+        if (el && document.activeElement !== el) el.value = val;
+      };
+      const baseQ = activeQty('edit_base');
+      const d3Q = activeQty('edit_3d');
+      setVal('vol-reels-base', baseQ);
+      setVal('vol-reels-3d', d3Q);
+      setVal('vol-shoots', activeQty('shoot_op'));
+      setVal('vol-posts', activeQty('posts_tg'));
+      setVal('vol-carousels', activeQty('carousels'));
+      const totalEl = document.getElementById('vol-total-reels');
+      if (totalEl) totalEl.textContent = baseQ + d3Q;
+    }
+
+    function applyVolumeInputs(changedKey) {
+      const num = (elId) => Math.max(0, Math.round(Number(document.getElementById(elId).value || 0)));
+      const baseQ = num('vol-reels-base');
+      const d3Q = num('vol-reels-3d');
+      const shootsQ = num('vol-shoots');
+      const postsQ = num('vol-posts');
+      const carouselsQ = num('vol-carousels');
+      const totalReels = baseQ + d3Q;
+
+      const setTask = (id, qty, toggleActive = true) => {
+        const t = state.tasks.find(x => x.id === id);
+        if (!t) return;
+        t.qty = qty;
+        if (toggleActive) t.active = qty > 0;
+      };
+
+      if (changedKey === 'reels') {
+        setTask('edit_base', baseQ, true);
+        setTask('edit_3d', d3Q, true);
+        for (const id of ['ideas_reels', 'adapt_reels', 'scripts', 'edits', 'posting']) {
+          setTask(id, totalReels, true);
+        }
+      } else if (changedKey === 'shoots') {
+        setTask('shoot_op', shootsQ, true);
+        setTask('shoot_tz', shootsQ, true);
+        const coord = state.tasks.find(x => x.id === 'shoot_coord');
+        if (coord && coord.active) coord.qty = shootsQ;
+      } else if (changedKey === 'posts') {
+        setTask('posts_tg', postsQ, true);
+      } else if (changedKey === 'carousels') {
+        setTask('carousels', carouselsQ, true);
+      }
+
+      renderTasks();
+      updateUI();
+      saveState();
+    }
+
+    document.getElementById('vol-reels-base').addEventListener('input', () => applyVolumeInputs('reels'));
+    document.getElementById('vol-reels-3d').addEventListener('input', () => applyVolumeInputs('reels'));
+    document.getElementById('vol-shoots').addEventListener('input', () => applyVolumeInputs('shoots'));
+    document.getElementById('vol-posts').addEventListener('input', () => applyVolumeInputs('posts'));
+    document.getElementById('vol-carousels').addEventListener('input', () => applyVolumeInputs('carousels'));
+
+    document.getElementById('btn-apply-quote').addEventListener('click', () => {
+      const r = calculate(state);
+      state.customClientPrice = round500(r.retailPrice + r.totalCost);
+      updateUI();
       saveState();
     });
 
